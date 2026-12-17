@@ -1,0 +1,172 @@
+"""Convert an Inspera QTI 2.2 question set into a verified Markdown source."""
+from contextlib import ExitStack
+from decimal import InvalidOperation
+import json
+from pathlib import Path
+import re
+from tempfile import TemporaryDirectory
+from zipfile import ZipFile
+
+from .compare import Package, compare, required, resolve, tag
+from .exporter import TEST_EXT, export_exam
+from .import_items import read_item
+from .import_prompt import PromptWriter, escape
+from .points import sum_points
+from .qti_items import maximum_points, qti
+
+
+class ImportedAssets:
+    def __init__(self, package, output):
+        self.package = package
+        stem = re.sub(r"[^A-Za-z0-9-]+", "-", output.stem).strip("-") or "exam"
+        self.folder = stem + "-assets"
+        self.paths = {}
+        self.files = {}
+
+    def add(self, owner, href):
+        member = resolve(owner, href)
+        if member not in self.paths:
+            # Never use an archive member name as a filesystem path.
+            suffix = Path(member).suffix.lower()
+            if not re.fullmatch(r"\.[a-z0-9]+", suffix):
+                raise ValueError(f"Missing or invalid asset extension: {member}")
+            path = f"{self.folder}/asset-{len(self.paths) + 1}{suffix}"
+            self.files[path] = self.package.archive.read(member)
+            self.paths[member] = path
+        return self.paths[member]
+
+
+def children(node, *allowed):
+    for child in node:
+        if child.tag not in allowed:
+            raise ValueError(f"Unsupported {tag(child)} in {tag(node)}")
+        yield child
+
+
+def header(package, total, assets):
+    # Pandoc parses Markdown inside YAML strings, even quoted ones.
+    def quote(text):
+        return json.dumps(escape(text), ensure_ascii=False)
+
+    test = package.assessment
+    locale = test.get(f"{{{TEST_EXT}}}supportedLanguages")
+    if not locale:
+        raise ValueError("Export QTI 2.2 with 'Include Inspera namespaces and content' enabled")
+    if not re.fullmatch(r"[a-zA-Z]+(?:_[a-zA-Z0-9]+)*", locale):
+        raise ValueError(f"Expected a single exam language, found {locale!r}")
+    language, *region = locale.split("_")
+    lang = "-".join([language, *(part.upper() for part in region)])
+    lines = ["---", "title: " + quote(test.attrib["title"]), "lang: " + quote(lang),
+             f"total-points: {total:f}"]
+    resources = test.find(qti("additionalResources"))
+    if resources is not None and len(resources):
+        lines.append("resources:")
+        for resource in children(resources, qti("resource")):
+            lines.append("  - title: " + quote(required(resource, "title").text))
+            link = required(resource, "link").text
+            if resource.get("type") == "file":
+                lines.append("    file: " + quote(assets.add(package.assessment_path, link)))
+            elif resource.get("type") == "link":
+                lines.append("    url: " + quote(link))
+                for field, attr in (("linkMatch", "match"), ("rootUrl", "rootUrl")):
+                    value = resource.findtext(qti(field))
+                    if value is not None:
+                        lines.append(f"    {attr}: " + quote(value))
+            else:
+                raise ValueError("Expected a file or link resource")
+    return "\n".join([*lines, "---"])
+
+
+def heading(title, identifier, kind, attrs):
+    fields = [f"#{identifier}", f".{kind}"]
+    for key, value in attrs.items():
+        if any(c in value for c in "\r\n\t"):
+            raise ValueError(f"Expected a single line for {key}")
+        value = re.sub(r'([\\&"])', r'\\\1', value)
+        fields.append(f'{key}="{value}"')
+    return "## " + escape(title) + " {" + " ".join(fields) + "}"
+
+
+def to_markdown(package, assets):
+    test = package.assessment
+    parts = [child for child in children(test, qti("additionalResources"), qti("testPart"))
+             if child.tag == qti("testPart")]
+    if len(parts) != 1 or len(test.findall(qti("additionalResources"))) > 1:
+        raise ValueError("Expected one test part and at most one resource list")
+    blocks, scores = [], []
+    sections = list(children(parts[0], qti("assessmentSection")))
+    for section in sections:
+        blocks.append("# " + escape(section.attrib["title"]))
+        for ref in children(section, qti("assessmentItemRef")):
+            path = resolve(package.assessment_path, ref.attrib["href"])
+            if package.registered.get(path) != "imsqti_item_xmlv2p2":
+                raise ValueError(f"Unregistered question {path}")
+            if len(ref):
+                raise ValueError(f"{path}: unsupported item reference settings")
+            item = package.xml(path)
+            title = item.attrib["title"]
+            try:
+                kind, attrs, keys = read_item(item)
+                scores.append({"points": maximum_points(kind, attrs)})
+                blocks.append(heading(title, f"q{len(scores)}", kind, attrs))
+                prompt = PromptWriter(kind, keys, lambda href: assets.add(path, href))
+                blocks.append(prompt.block(required(item, "itemBody")))
+            except (ValueError, KeyError, InvalidOperation) as exc:
+                raise ValueError(f"{title} ({path}): {exc}") from exc
+    total = sum_points(scores)
+    blocks.insert(0, header(package, total, assets))
+    return "\n\n".join(filter(None, blocks)) + "\n", len(sections), len(scores), total
+
+
+def verify(package, markdown, assets):
+    # Validate exactly what the author will export. Restrict asset reads to
+    # the imported files even if some input was interpreted as new markup.
+    with TemporaryDirectory() as work:
+        source = Path(work) / "exam.md"
+        source.write_text(markdown, encoding="utf-8")
+        rebuilt = source.with_suffix(".zip")
+        export_exam(source, rebuilt, read_asset=assets.files.__getitem__)
+        with ZipFile(rebuilt) as archive:
+            errors, _ = compare(package, Package(archive, strict=True))
+        if errors:
+            raise ValueError("Cannot reproduce this question set in Markdown. " + errors[0])
+
+
+def save(output, markdown, assets):
+    output.parent.mkdir(parents=True, exist_ok=True)
+    # Exclusive creation protects existing exams, including dangling symlinks.
+    with ExitStack() as cleanup:
+        if assets.files:
+            folder = output.parent / assets.folder
+            folder.mkdir()
+            cleanup.callback(folder.rmdir)
+        for name, data in assets.files.items():
+            path = output.parent / name
+            with path.open("xb") as file:
+                cleanup.callback(path.unlink)
+                file.write(data)
+        with output.open("x", encoding="utf-8", newline="\n") as file:
+            cleanup.callback(output.unlink)
+            file.write(markdown)
+        cleanup.pop_all()
+
+
+def import_exam(source: Path, output=None) -> str:
+    """Write a new Markdown file and any assets, after a round-trip check."""
+    if output is None:
+        stem = source.stem
+        if stem.lower().endswith(".qti"):
+            stem = stem[:-4]
+        output = source.with_name(stem + ".md")
+    if output.exists() or output.is_symlink():
+        raise ValueError(f"{output} already exists. Choose a new path with -o")
+    with ZipFile(source) as archive:
+        package = Package(archive, strict=False)
+        assets = ImportedAssets(package, output)
+        markdown, sections, items, total = to_markdown(package, assets)
+        folder = output.parent / assets.folder
+        if assets.files and (folder.exists() or folder.is_symlink()):
+            raise ValueError(f"{folder} already exists. Choose a new path with -o")
+        verify(package, markdown, assets)
+    save(output, markdown, assets)
+    return f"{output} — {sections} sections, {items} items, {total:f} marks, {len(assets.files)} assets"

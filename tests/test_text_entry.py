@@ -7,8 +7,8 @@ import unittest
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
-from compare_exam import Package
-from test_true_false import INSPERA, QTI, run_script, score_response
+from tentadown.compare import Package
+from tests.support import INSPERA, QTI, run_cli, score_response
 
 
 def single_item(path):
@@ -31,8 +31,8 @@ class TextEntryTest(unittest.TestCase):
 
     def test_native_text_entry_scoring_structure(self):
         self.write_exam('## Reply {#reply .text-entry points="1" answers="red|blue"}\n\n{{answer}}', 1)
-        built = run_script("build_exam.py", self.source, "-o", self.output)
-        self.assertEqual(built.returncode, 0, built.stderr)
+        exported = run_cli("export", self.source, "-o", self.output)
+        self.assertEqual(exported.returncode, 0, exported.stderr)
         item = single_item(self.output)
         self.assertEqual(item.get(INSPERA + "objectType"), "content_question_qti2_text_entry")
         # Native Text Entry leaves the override empty and caps points in response processing.
@@ -59,8 +59,8 @@ class TextEntryTest(unittest.TestCase):
 
 Label: {{answer}}
 ''', 6)
-        built = run_script("build_exam.py", self.source, "-o", self.output)
-        self.assertEqual(built.returncode, 0, built.stderr)
+        exported = run_cli("export", self.source, "-o", self.output)
+        self.assertEqual(exported.returncode, 0, exported.stderr)
         item = single_item(self.output)
 
         model_answers = item.findall(f"{QTI}responseDeclaration/{QTI}correctResponse/{QTI}value")
@@ -87,16 +87,16 @@ The name of this regression is {{answer}}.
 
 The code is {{answer}}.
 ''', 3.5)
-        listed = run_script("exam_points.py", "questions", self.source)
+        listed = run_cli("questions", self.source)
         self.assertEqual(listed.returncode, 0, listed.stderr)
         self.assertEqual([(r["type"], r["points"]) for r in json.loads(listed.stdout)],
                          [("text-entry", "2.5"), ("text-entry", "1")])
-        checked = run_script("exam_points.py", "check", self.source)
+        checked = run_cli("check", self.source)
         self.assertEqual(checked.returncode, 0, checked.stderr)
         self.assertEqual(json.loads(checked.stdout)["computed_total"], "3.5")
 
-        built = run_script("build_exam.py", self.source, "-o", self.output)
-        self.assertEqual(built.returncode, 0, built.stderr)
+        exported = run_cli("export", self.source, "-o", self.output)
+        self.assertEqual(exported.returncode, 0, exported.stderr)
         with ZipFile(self.output) as archive:
             assessment = ET.fromstring(archive.read("assessment.xml"))
             hrefs = [ref.attrib["href"] for ref in assessment.iter(QTI + "assessmentItemRef")]
@@ -135,15 +135,17 @@ The code is {{answer}}.
             ("", marker), ('answer=""', marker), ('answer="x" answers="y|z"', marker),
             ('answers="x||y"', marker), ('answers="x|"', marker), ('answers="x| x"', marker),
             ('answers="GDP|gdp"', marker), ('answer="x" case-sensitive="maybe"', marker),
+            ('answer="x" ignore-spaces="maybe"', marker),
+            ('answers="OLS|O LS" ignore-spaces="true"', marker),
             (f'answer="{"x" * 501}"', marker), ('answer="x" width="0"', marker),
             ('answer="x"', "Missing."), ('answer="x"', marker + " and " + marker),
         ]
         for attrs, prompt in cases:
             with self.subTest(attrs=attrs, prompt=prompt):
                 self.write_exam(f'## Term {{#term .text-entry points="1" {attrs}}}\n\n{prompt}', 1)
-                built = run_script("build_exam.py", self.source, "-o", self.output)
-                self.assertNotEqual(built.returncode, 0)
-                self.assertIn("term", built.stderr)
+                exported = run_cli("export", self.source, "-o", self.output)
+                self.assertNotEqual(exported.returncode, 0)
+                self.assertIn("term", exported.stderr)
                 self.assertFalse(self.output.exists())
 
 

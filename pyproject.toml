@@ -1,0 +1,28 @@
+[project]
+name = "tentadown"
+version = "0.1.0"
+description = "Convert between Markdown and Inspera QTI 2.2 question sets, check marks and compare exports."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+tentadown = "tentadown.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv]
+python-preference = "only-managed"
+
+[tool.uv.build-backend]
+source-include = [
+    ".python-version",
+    "uv.lock",
+    "DEVELOPMENT.md",
+    "tests/*.py",
+    "export_exam.py",
+    "compare_exam.py",
+    "exam_points.py",
+]

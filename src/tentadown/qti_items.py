@@ -3,14 +3,14 @@
 import re
 from copy import deepcopy
 from decimal import Decimal, InvalidOperation, localcontext
-from pathlib import Path
+from importlib.resources import files
 from string import Template
 from xml.etree import ElementTree as ET
 
 QTI = "http://www.imsglobal.org/xsd/imsqti_v2p2"
 INSPERA = "http://www.inspera.no/qti"
 XSI = "http://www.w3.org/2001/XMLSchema-instance"
-TEMPLATES = Path(__file__).with_name("templates")
+TEMPLATES = files(__package__) / "templates"
 CHOICE_KINDS = ("multiple-choice", "multiple-response")
 INLINE_ENTRIES = ("numeric", "text-entry")
 
@@ -36,7 +36,7 @@ ALLOWED = {
     "multiple-choice": {"points"},
     "multiple-response": {"points", "scoring", "wrong", "max-selections"},
     "numeric": {"points", "answer", "tolerance", "min", "max", "width"},
-    "text-entry": {"points", "answer", "answers", "case-sensitive", "width"},
+    "text-entry": {"points", "answer", "answers", "case-sensitive", "ignore-spaces", "width"},
     "essay": {"points", "lines"},
     "short-text": {"points", "lines"},
     "code": {"points"},
@@ -196,11 +196,16 @@ def configure_text_entry(decl, attrs):
     case_sensitive = attrs.get("case-sensitive", "false")
     if case_sensitive not in ("true", "false"):
         raise ValueError('case-sensitive must be "true" or "false"')
+    ignore_spaces = attrs.get("ignore-spaces", "false")
+    if ignore_spaces not in ("true", "false"):
+        raise ValueError('ignore-spaces must be "true" or "false"')
     if any(not answer or len(answer) > 500 or any(c in answer for c in "\t\r\n") for answer in answers):
         raise ValueError("each accepted answer must be a single line of 1 to 500 characters")
     keys = answers if case_sensitive == "true" else [answer.casefold() for answer in answers]
+    if ignore_spaces == "true":
+        keys = [key.replace(" ", "") for key in keys]
     if len(set(keys)) != len(keys):
-        raise ValueError("duplicate accepted text answer under the selected case setting")
+        raise ValueError("duplicate accepted text answer under the selected matching settings")
 
     # Inspera puts the first answer in correctResponse and compares every
     # accepted literal in responseProcessing, including the first one.
@@ -208,6 +213,8 @@ def configure_text_entry(decl, attrs):
     alternatives = ET.Element(qti("or"))
     for answer in answers:
         match = add(alternatives, "stringMatch", caseSensitive=case_sensitive)
+        if ignore_spaces == "true":
+            match.set(native("ignoredCharacters"), " ")
         add(match, "baseValue", baseType="string").text = answer
         add(match, "variable", identifier=decl.attrib["identifier"])
     condition = alternatives[0] if len(answers) == 1 else alternatives
@@ -291,13 +298,30 @@ def place_control(body, kind, attrs, response, entry_width):
         body.append(control)
 
 
+def needs_spacer(previous, block):
+    """Does the DISA editor add a visible blank line between these blocks?"""
+    p, br, table = qti("p"), qti("br"), qti("table")
+
+    def is_blank(node):
+        return node.tag == p and not len(node) and not (node.text or "").strip()
+
+    # Lists and standalone figures can sit directly below their introductory text.
+    if (previous is None or previous.tag not in (p, qti("ol"), qti("ul"), table)
+            or block.tag not in (p, qti("extendedTextInteraction"), qti("choiceInteraction"), table)
+            or is_blank(previous) or is_blank(block)):
+        return False
+    starts_with_break = (len(block) > 0 and block[0].tag == br
+                         and not (block.text or "").strip())
+    ends_with_break = (len(previous) > 0 and previous[-1].tag == br
+                       and not (previous[-1].tail or "").strip())
+    picture_only = (len(block) == 1 and block[0].tag == qti("img")
+                    and not "".join(block.itertext()).strip())
+    return not (starts_with_break or ends_with_break or picture_only)
+
+
 def space_prompt_blocks(body):
     """Use the same rendered blank line as DISA's editor between prompt paragraphs."""
-    p, br, table = qti("p"), qti("br"), qti("table")
-    editor, choice = qti("extendedTextInteraction"), qti("choiceInteraction")
-
-    def is_blank(block):
-        return block.tag == p and not len(block) and not (block.text or "").strip()
+    p, editor = qti("p"), qti("extendedTextInteraction")
 
     def spacer(css_class=None):
         node = ET.Element(p, {"class": css_class} if css_class else {})
@@ -307,18 +331,8 @@ def space_prompt_blocks(body):
     result = []
     previous = None
     for block in body:
-        # Lists and standalone figures can sit directly below their introductory text.
-        if (previous is not None and previous.tag in (p, qti("ol"), qti("ul"), table)
-                and block.tag in (p, editor, choice, table)
-                and not is_blank(previous) and not is_blank(block)):
-            starts_with_break = (len(block) > 0 and block[0].tag == br
-                                 and not (block.text or "").strip())
-            ends_with_break = (len(previous) > 0 and previous[-1].tag == br
-                               and not (previous[-1].tail or "").strip())
-            picture_only = (len(block) == 1 and block[0].tag == qti("img")
-                            and not "".join(block.itertext()).strip())
-            if not (starts_with_break or ends_with_break or picture_only):
-                result.append(spacer())
+        if needs_spacer(previous, block):
+            result.append(spacer())
         result.append(block)
         if block.tag == editor:
             result.append(spacer("blockInteraction"))
@@ -414,7 +428,8 @@ def build_item(identifier: str, title: str, kind: str, attrs: dict[str, str],
             template = "manual-scoring.xml"
             feedback = () if kind == "acknowledgement" else ("unanswered", "answered")
         # Text-entry literals are escaped by ElementTree before template substitution.
-        item.append(ET.fromstring(Template((TEMPLATES / template).read_text()).substitute(values)))
+        scoring = Template((TEMPLATES / template).read_text(encoding="utf-8"))
+        item.append(ET.fromstring(scoring.substitute(values)))
         for name in feedback:
             add(item, "modalFeedback", identifier="feedback_" + name, outcomeIdentifier="FEEDBACK", showHide="show")
     ET.register_namespace("", QTI)

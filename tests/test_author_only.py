@@ -1,18 +1,13 @@
 """Check that author-only working material stays out of the QTI package and points reports."""
-import base64
 import json
 from pathlib import Path
-import subprocess
-import sys
 import tempfile
 import unittest
 from zipfile import ZipFile
 
+from tests.support import PNG, run_cli
 
-SCRIPTS = Path(__file__).resolve().parent
-PNG = base64.b64decode(
-    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGP4DwABAQEAsTj2FAAAAABJRU5ErkJggg=="
-)
+
 STATA = """```author-only
 . regress price mpg
        price | Coefficient  Std. err.
@@ -46,17 +41,13 @@ class AuthorOnlyTest(unittest.TestCase):
         ]
         self.source.write_text("\n\n".join(filter(None, blocks)) + "\n", encoding="utf-8")
 
-    def cli(self, script, *args, success=True):
-        result = subprocess.run([sys.executable, str(SCRIPTS / script), *map(str, args)],
-                                capture_output=True, text=True)
-        if success:
-            self.assertEqual(result.returncode, 0, result.stderr)
-        return result
-
     def outputs(self):
-        self.cli("build_exam.py", self.source, "-o", self.output)
-        questions = self.cli("exam_points.py", "questions", self.source)
-        total = self.cli("exam_points.py", "check", self.source)
+        exported = run_cli("export", self.source, "-o", self.output)
+        self.assertEqual(exported.returncode, 0, exported.stderr)
+        questions = run_cli("questions", self.source)
+        total = run_cli("check", self.source)
+        self.assertEqual(questions.returncode, 0, questions.stderr)
+        self.assertEqual(total.returncode, 0, total.stderr)
         return self.output.read_bytes(), json.loads(questions.stdout), json.loads(total.stdout)
 
     def test_stata_notes_do_not_change_export_or_points(self):
@@ -78,7 +69,7 @@ class AuthorOnlyTest(unittest.TestCase):
 
     def test_ordinary_stata_code_fence_still_rejected(self):
         self.write_exam(note="```stata\nregress price mpg\n```")
-        result = self.cli("build_exam.py", self.source, "-o", self.output, success=False)
+        result = run_cli("export", self.source, "-o", self.output)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Unsupported Markdown block: CodeBlock", result.stderr)
         self.assertFalse(self.output.exists())
@@ -90,11 +81,11 @@ class AuthorOnlyTest(unittest.TestCase):
                          "\n## Context {#context .document}\n\nAnother prompt.\n")
         lines = self.source.read_text(encoding="utf-8").splitlines()
         opening_line = lines.index("```author-only") + 1
-        for args in [("build_exam.py", self.source, "-o", self.output),
-                     ("exam_points.py", "questions", self.source),
-                     ("exam_points.py", "check", self.source)]:
-            with self.subTest(command=args[:2]):
-                result = self.cli(*args, success=False)
+        for args in [("export", self.source, "-o", self.output),
+                     ("questions", self.source),
+                     ("check", self.source)]:
+            with self.subTest(command=args[0]):
+                result = run_cli(*args)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn(f"Unclosed author-only fence on line {opening_line}", result.stderr)
         self.assertFalse(self.output.exists())

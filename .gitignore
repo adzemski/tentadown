@@ -1,6 +1,7 @@
 # Local exam sources, resources and QTI packages
 /exams/
 /build/
+/exports/
 *.zip
 
 # Python and macOS
@@ -8,3 +9,7 @@ __pycache__/
 *.py[cod]
 .venv/
 .DS_Store
+
+# Python packages
+/dist/
+*.egg-info/

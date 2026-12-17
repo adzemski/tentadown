@@ -2,7 +2,7 @@
 import unittest
 from xml.etree import ElementTree as ET
 
-from qti_items import build_item, numeric_limits, qti
+from tentadown.qti_items import build_item, numeric_limits, qti
 
 
 class NumericToleranceTest(unittest.TestCase):

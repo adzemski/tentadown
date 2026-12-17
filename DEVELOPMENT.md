@@ -1,41 +1,61 @@
-# Inspera development notes
+# Tentadown development notes
 
-See the [README](README.md) for the Markdown format and the commands exam authors use. Run the checks below from the repository root with Python 3.9+ and Pandoc 3.
+See the [README](README.md) for the Markdown format and the commands exam authors use. Follow the [setup instructions](README.md#one-time-setup) and run the checks from the repository root.
 
 ## What has been checked
 
 | Feature | Local evidence | Import in GU DISA |
 | --- | --- | --- |
 | Multiple Choice and Multiple Response | Tests cover answer keys, exact grading, partial credit, deductions and selection limits. | The instructor confirmed all three [choice questions](#choice-questions) passed. |
-| Numeric answers, manually graded questions, documents and acknowledgements | A full exam rebuild matched its original QTI export. The tests cover numeric tolerances and section totals. | No preview result recorded here. |
+| Numeric answers, manually graded questions, documents and acknowledgements | A full exam exported by Tentadown matched the original QTI package. The tests cover numeric tolerances and section totals. | No preview result recorded here. |
 | Graded True/False | Local tests check both answer keys, points and field placement. | Native question type and marks still need confirmation. |
 | Text Entry | Scoring was compared with a native two-answer export. Local tests cover accepted answers, case and spacing. | No preview result recorded here. |
+| Import from QTI | Synthetic question sets cover all ten item types, rich prompts, scoring and resources. Tests also vary package paths and native space matching. | No native export tested with the importer yet. |
 | Tables and author-only notes | Tests check table structure and spacing, omission of notes and rejection of unclosed fences. | No preview result recorded here. |
 
 The tests inspect generated files and evaluate scoring rules locally. Record results from Inspera separately, including which question set and settings were used.
 
-## Run the local tests
+## Project layout
+
+- [`src/tentadown/`](src/tentadown/) contains the converter, QTI comparison code and scoring templates. The [command-line interface](src/tentadown/cli.py) handles arguments, output and exit codes. The installed `tentadown` command and `python -m tentadown` share that entry point.
+- [`tests/`](tests/) contains the test suite. [`support.py`](tests/support.py) provides shared test data, the CLI runner and a small QTI scoring evaluator. Tests generate inputs in temporary folders.
+- The root script `export_exam.py` maps to `tentadown export`, `compare_exam.py` to `tentadown compare`, and `exam_points.py` to `tentadown questions` and `tentadown check`. The scripts also work directly from a source checkout with Python 3.9+.
+
+## Python environment and dependencies
+
+[`.python-version`](.python-version) selects Python 3.12. [`pyproject.toml`](pyproject.toml) tells uv to use its managed Python even when a Conda environment is active. The converter uses only the standard library. Pandoc 3 is an external executable on `PATH` for the Markdown commands. ZIP comparison works without it.
+
+Use `uv add PACKAGE` for future runtime dependencies or `uv add --dev PACKAGE` for development tools. Review and commit both `pyproject.toml` and [`uv.lock`](uv.lock) after changing dependencies. Keep `.venv/`, local exams and build products out of version control.
+
+By default, uv creates `.venv/` on the first run. For a checkout in a synced folder, use `uv run --isolated` or set [`UV_PROJECT_ENVIRONMENT`](https://docs.astral.sh/uv/concepts/projects/config/#project-environment-path) to a dedicated local directory for this project only. Never point it at a shared Conda environment.
+
+## Test and build
+
+Run these commands from the project root. `--locked` makes uv report a stale lockfile instead of updating it.
 
 ```sh
-python3 -m unittest discover
+uv run --locked tentadown doctor
+uv run --locked python -m unittest discover
+uv build
 ```
 
-The suite uses synthetic inputs and creates temporary files as needed. It runs without a course repository or Inspera account.
+The [uv build backend](https://docs.astral.sh/uv/concepts/build-backend/) writes a wheel and source archive to `dist/`. The wheel includes all five XML templates. The source archive also includes the version pin, lockfile, development notes, tests and compatibility scripts. Use synthetic inputs for testing and keep course materials outside the package.
 
 ### Compare with a native export
 
-For an independent check, use a question set you have exported from Inspera and its Markdown counterpart. Keep them outside version control. To check a deliberate title change, supply the title from the Markdown file in `--expected-title`. Otherwise omit that option.
+For an independent check, export a question set from Inspera and import it into a fresh Markdown file. Keep them outside version control. To check a deliberate title change, supply the title from the Markdown file in `--expected-title`. Otherwise omit that option.
 
 ```sh
-python3 build_exam.py exams/exam.md -o build/exam.qti.zip
-python3 compare_exam.py exams/original.zip build/exam.qti.zip
+uv run tentadown import exams/original.zip -o exams/exam.md
+uv run tentadown export exams/exam.md -o exports/exam.qti.zip
+uv run tentadown compare exams/original.zip exports/exam.qti.zip
 ```
 
 A previous comparison matched five sections, 23 items, 100 points, 21 equations, 16 picture placements and three exam resources. The source and export remain outside this repository. The checks worth repeating include the following.
 
 - Follow the section membership in the assessment XML, even if an item introduces the next section.
 - Check every picture placement after deduplication, including main and inline pictures.
-- Compare inline math with the native `<span class="math-tex">\(...\)</span>` format. The builder also uses that form for display math. Check sizing and alignment against a native display equation.
+- Compare inline math with the native `<span class="math-tex">\(...\)</span>` format. The exporter also uses that form for display math. Check sizing and alignment against a native display equation.
 - Check bundled files and external links, including `match` and `rootUrl` settings.
 
 ## Check an import in Inspera
@@ -56,11 +76,11 @@ The instructor confirmed the three cases below in GU DISA. For a repeat check, u
 
 Use two items with different point values and opposite answer keys. Check that the correct answer earns each item's maximum, wrong and blank answers earn zero, and Author identifies both items as True/False.
 
-The builder uses the `true_false` interaction variant from the GU export with explicit QTI scoring. The reference shows this variant inside an ungraded form. A standalone native graded export would help resolve any differences in classification or marks. See [Inspera True/False](https://support.inspera.com/hc/en-us/articles/360024580551-True-False) and [QTI scoring](https://support.inspera.com/hc/en-us/articles/360034609152-IMS-QTI-support).
+The exporter uses the `true_false` interaction variant from the GU export with explicit QTI scoring. The reference shows this variant inside an ungraded form. A standalone native graded export would help resolve any differences in classification or marks. See [Inspera True/False](https://support.inspera.com/hc/en-us/articles/360024580551-True-False) and [QTI scoring](https://support.inspera.com/hc/en-us/articles/360034609152-IMS-QTI-support).
 
 ### Text Entry
 
-The native two-answer export used during development puts the first answer in `correctResponse` and checks every accepted answer in the scoring and feedback rules. The builder follows that structure. The native example ignores spaces, while the Markdown format preserves them in student responses.
+The native two-answer export used during development puts the first answer in `correctResponse` and checks every accepted answer in the scoring and feedback rules. The exporter follows that structure. The native example ignores spaces. The importer represents this with `ignore-spaces="true"`. By default, spaces count in student responses.
 
 For the [estimator example](README.md#automatically-graded-text-entry), try `ols` and `ordinary least squares` separately. Each should earn 2 points. A blank field, `least squares` and `ordinary  least squares` with two spaces should earn zero.
 
@@ -72,13 +92,14 @@ For the [estimator example](README.md#automatically-graded-text-entry), try `ols
 
 ## Implementation and acceptance criteria
 
-- [markdown_exam.py](markdown_exam.py) strips author-only fences before Pandoc parses the file. Preserve section and item order, response positions and picture placement when walking the syntax tree. Keep author notes and source checkmarks out of student prompts.
-- [exam_points.py](exam_points.py) and [build_exam.py](build_exam.py) share the maximum-point rules. Keep decimal precision and reject a declared mismatch at build time. The points commands must work without local assets.
-- [qti_items.py](qti_items.py) and the [scoring templates](templates/) define the controls, declarations and response processing. Reject unsupported types or attributes, inverted ranges, invalid markers, invalid keys and scoring rules that make full marks impossible. Include the item ID in diagnostics when available.
-- [build_exam.py](build_exam.py) creates local identifiers from the exam title and stable item IDs. Reject missing or duplicate item IDs and missing assets. Preserve reproducible output for identical inputs, including the manifest and deduplicated media. Report section, item and point totals.
-- [compare_exam.py](compare_exam.py) checks the generated manifest, dependencies, item references and assets. Preserve the order of paragraphs, visible spacers and hard breaks. Allow new identifiers and shared media while checking response settings, scoring and feedback.
+- [markdown.py](src/tentadown/markdown.py) strips author-only fences before Pandoc parses the file. Preserve section and item order, response positions and picture placement when walking the syntax tree. Keep author notes and source checkmarks out of student prompts.
+- [points.py](src/tentadown/points.py) and [exporter.py](src/tentadown/exporter.py) share the maximum-point rules. Keep decimal precision and reject a declared mismatch during export. The points commands must work without local assets.
+- [qti_items.py](src/tentadown/qti_items.py) and the [scoring templates](src/tentadown/templates/) define the controls, declarations and response processing. Reject unsupported types or attributes, inverted ranges, invalid markers, invalid keys and scoring rules that make full marks impossible. Include the item ID in diagnostics when available.
+- [exporter.py](src/tentadown/exporter.py) creates local identifiers from the exam title and stable item IDs. Reject missing or duplicate item IDs and missing assets. Preserve reproducible output for identical inputs, including the manifest and deduplicated media. Return section, item and point totals for the CLI to display.
+- [importer.py](src/tentadown/importer.py) follows the test references in order. [import_items.py](src/tentadown/import_items.py) recovers keys and grading settings. [import_prompt.py](src/tentadown/import_prompt.py) renders prompts and removes spacing that the exporter restores. Verify the Markdown against the input package with only its referenced assets available before creating any output files.
+- [compare.py](src/tentadown/compare.py) checks the generated manifest, dependencies, item references and assets. Preserve the order of paragraphs, visible spacers and hard breaks. Allow new identifiers and shared media while checking response settings, scoring and feedback.
 
 ## Deferred features
 
-- **Grader notes and rubrics.** The builder rejects `.marking` blocks. Collect a native rubric export before designing a grader-only mapping. Existing `author-only` content stays in the source.
-- **Multilingual questions.** The reference exam and True/False example use English. The builder writes one `lang` per exam. A future format could share an item ID, interaction structure and maximum score across translations while varying the prompt and answer alternatives. Count the item once in points reports. See [Inspera’s translation guide](https://support.inspera.com/hc/en-us/articles/360039391491-How-to-translate-a-Question-set).
+- **Grader notes and rubrics.** The exporter rejects `.marking` blocks. Collect a native rubric export before designing a grader-only mapping. Existing `author-only` content stays in the source.
+- **Multilingual questions.** The reference exam and True/False example use English. The exporter writes one `lang` per exam. A future format could share an item ID, interaction structure and maximum score across translations while varying the prompt and answer alternatives. Count the item once in points reports. See [Inspera’s translation guide](https://support.inspera.com/hc/en-us/articles/360039391491-How-to-translate-a-Question-set).

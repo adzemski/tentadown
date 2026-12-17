@@ -7,8 +7,7 @@ import unittest
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
-from test_author_only import PNG
-from test_true_false import QTI, run_script, score_response
+from tests.support import PNG, QTI, run_cli, score_response
 
 
 class ChoiceTest(unittest.TestCase):
@@ -46,15 +45,15 @@ Select all true statements.
 - [x] First
 - [ ] Second
 - [x] Third''', "5.5")
-        rows = run_script("exam_points.py", "questions", self.source)
+        rows = run_cli("questions", self.source)
         self.assertEqual(rows.returncode, 0, rows.stderr)
         self.assertEqual([(r["id"], r["type"], r["points"]) for r in json.loads(rows.stdout)],
                          [("formula", "multiple-choice", "1.5"), ("statements", "multiple-response", "4")])
-        total = run_script("exam_points.py", "check", self.source)
+        total = run_cli("check", self.source)
         self.assertEqual(total.returncode, 0, total.stderr)
         self.assertEqual(json.loads(total.stdout)["computed_total"], "5.5")
-        built = run_script("build_exam.py", self.source, "-o", self.output)
-        self.assertEqual(built.returncode, 0, built.stderr)
+        exported = run_cli("export", self.source, "-o", self.output)
+        self.assertEqual(exported.returncode, 0, exported.stderr)
         with ZipFile(self.output) as archive:
             assessment = ET.fromstring(archive.read("assessment.xml"))
             hrefs = [ref.attrib["href"] for ref in assessment.iter(QTI + "assessmentItemRef")]
@@ -119,8 +118,8 @@ Select all true statements.
 - [x] X
 - [x] Y
 - [x] Z''', "5")
-        built = run_script("build_exam.py", self.source, "-o", self.output)
-        self.assertEqual(built.returncode, 0, built.stderr)
+        exported = run_cli("export", self.source, "-o", self.output)
+        self.assertEqual(exported.returncode, 0, exported.stderr)
         with ZipFile(self.output) as archive:
             assessment = ET.fromstring(archive.read("assessment.xml"))
             capped, thirds = [ET.fromstring(archive.read(ref.attrib["href"]))
@@ -157,15 +156,15 @@ Select all true statements.
         for attrs, content in examples:
             with self.subTest(attrs=attrs, content=content):
                 self.write_exam(f'## Invalid {{#invalid {attrs} points="4"}}\n\n{content}', 4)
-                built = run_script("build_exam.py", self.source, "-o", self.output)
-                self.assertNotEqual(built.returncode, 0)
-                self.assertIn("invalid", built.stderr)
+                exported = run_cli("export", self.source, "-o", self.output)
+                self.assertNotEqual(exported.returncode, 0)
+                self.assertIn("invalid", exported.stderr)
                 self.assertFalse(self.output.exists())
 
         self.write_exam('## Invalid {#bad-key .multiple-choice points="4"}\n\n' + two_keys, 4)
         for command in ("questions", "check"):
             with self.subTest(command=command):
-                result = run_script("exam_points.py", command, self.source)
+                result = run_cli(command, self.source)
                 self.assertEqual(result.returncode, 2)
                 self.assertIn("bad-key", result.stderr)
 

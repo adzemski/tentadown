@@ -7,7 +7,7 @@ import struct
 import subprocess
 import xml.etree.ElementTree as ET
 
-from qti_items import CHOICE_KINDS, choice_scoring
+from .qti_items import CHOICE_KINDS, choice_scoring
 
 QTI = "http://www.imsglobal.org/xsd/imsqti_v2p2"
 READER = "markdown-smart-implicit_figures-auto_identifiers+tex_math_single_backslash"
@@ -122,13 +122,21 @@ def prepare_choice_options(item):
     block.update(t="ChoiceOptions", c=options)
 
 
-def read_exam(source: Path):
-    markdown = without_author_notes(source.read_text(encoding="utf-8"))
-    run = subprocess.run(["pandoc", "-f", READER, "-t", "json"], input=markdown,
-                         capture_output=True, encoding="utf-8")
+def run_pandoc(*args, text=""):
+    try:
+        run = subprocess.run(["pandoc", *args], input=text,
+                             capture_output=True, encoding="utf-8")
+    except FileNotFoundError as exc:
+        raise ValueError("Pandoc is missing. Install Pandoc 3 and reopen your terminal. "
+                         "See https://pandoc.org/installing.html") from exc
     if run.returncode:
         raise ValueError(run.stderr.strip())
-    doc = json.loads(run.stdout)
+    return run.stdout
+
+
+def read_exam(source: Path):
+    markdown = without_author_notes(source.read_text(encoding="utf-8"))
+    doc = json.loads(run_pandoc("-f", READER, "-t", "json", text=markdown))
     meta = {key: metadata(node) for key, node in doc["meta"].items()}
     if not meta.get("title"):
         raise ValueError("Exam must have a title")
@@ -190,7 +198,7 @@ class Prompt:
             raise ValueError(f"Unsupported image attributes for {source}")
         filename, data = self.add_asset(source)
         attrs = {"src": filename, "alt": inline_text(alt)}
-        if data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR":
+        if len(data) < 24 or data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR":
             raise ValueError(f"Expected a PNG image: {source}")
         width, height = struct.unpack(">II", data[16:24])
         if main:

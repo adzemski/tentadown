@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import Mock
 from xml.etree import ElementTree as ET
 
-from compare_exam import QTI, item_signature, scoring_tree
+from tentadown.compare import QTI, item_signature, scoring_tree
 
 
 class TextEntryComparisonTest(unittest.TestCase):

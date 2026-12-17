@@ -1,21 +1,11 @@
-"""Integration checks for the Markdown points commands and QTI build gate."""
+"""Integration checks for the Markdown points commands and QTI export validation."""
 from decimal import Decimal
 import json
 from pathlib import Path
-import subprocess
-import sys
 import tempfile
 import unittest
 
-
-SCRIPTS = Path(__file__).resolve().parent
-
-
-def cli(script, *arguments):
-    return subprocess.run(
-        [sys.executable, str(SCRIPTS / script), *map(str, arguments)],
-        capture_output=True, text=True,
-    )
+from tests.support import run_cli
 
 
 class ExamPointsTest(unittest.TestCase):
@@ -32,7 +22,7 @@ class ExamPointsTest(unittest.TestCase):
         )
 
     def report(self, command, expected_exit=0):
-        result = cli("exam_points.py", command, self.source)
+        result = run_cli(command, self.source)
         self.assertEqual(result.returncode, expected_exit, result.stderr or result.stdout)
         return json.loads(result.stdout)
 
@@ -88,7 +78,7 @@ Describe.''', 9)
                 self.assertEqual(check["declared_total"], declared)
                 self.assertEqual(check["status"], status)
                 output.unlink(missing_ok=True)
-                result = cli("build_exam.py", self.source, "-o", output)
+                result = run_cli("export", self.source, "-o", output)
                 self.assertEqual(result.returncode == 0, status != "mismatch", result.stderr)
                 self.assertEqual(output.is_file(), status != "mismatch")
 
@@ -98,7 +88,7 @@ Describe.''', 9)
             with self.subTest(header=header):
                 self.write_exam(f"## A {{#a {header}}}\n\nExplain.", "0")
                 for command in ("questions", "check"):
-                    result = cli("exam_points.py", command, self.source)
+                    result = run_cli(command, self.source)
                     self.assertEqual(result.returncode, 2)
                     self.assertTrue(result.stderr.strip())
 

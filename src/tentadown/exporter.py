@@ -1,19 +1,17 @@
-"""Build a local Inspera QTI 2.2 question set from a Markdown exam."""
-import argparse
+"""Export a Markdown exam as an Inspera QTI 2.2 question set."""
 from decimal import InvalidOperation
 import hashlib
 from pathlib import Path
 import re
-import sys
 import tempfile
 from urllib.parse import urlsplit
 import uuid
 import xml.etree.ElementTree as ET
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
-from exam_points import check_total, question_points
-from markdown_exam import Prompt, QTI, q, read_exam
-from qti_items import CHOICE_KINDS, build_item
+from .points import check_total, question_points
+from .markdown import Prompt, QTI, q, read_exam
+from .qti_items import CHOICE_KINDS, build_item
 
 CP = "http://www.imsglobal.org/xsd/imscp_v1p1"
 LOM = "http://www.imsglobal.org/xsd/imsmd_v1p2"
@@ -49,15 +47,15 @@ def add_resource_record(resources, id_, title, href, type_, object_type, lang):
 
 
 class Assets:
-    def __init__(self, directory, members):
-        self.directory = directory
+    def __init__(self, read_file, members):
+        self.read_file = read_file
         self.members = members
 
     def add(self, source):
         path = Path(source)
         if not source or path.is_absolute() or urlsplit(source).scheme:
             raise ValueError(f"Expected a relative asset path: {source}")
-        data = (self.directory / path).read_bytes()
+        data = self.read_file(source)
         suffix = path.suffix.lower()
         if not re.fullmatch(r"\.[a-z0-9]+", suffix):
             raise ValueError(f"Missing or invalid file extension: {source}")
@@ -94,7 +92,8 @@ def exam_resources(test, records, assets, manifest_resource):
                 ET.SubElement(res, q(name)).text = row[key]
 
 
-def build(source, output):
+def export_exam(source: Path, output: Path, *, read_asset=None) -> str:
+    """Write a QTI ZIP and return a summary of the packaged exam."""
     if source.resolve() == output.resolve():
         raise ValueError("Use different paths for the Markdown and output ZIP")
     meta, sections = read_exam(source)
@@ -107,7 +106,7 @@ def build(source, output):
     package_id = uuid.uuid5(uuid.NAMESPACE_URL, "inspera-markdown:" + title).hex
     test_id = "exam_" + package_id
     members = {}
-    assets = Assets(source.parent, members)
+    assets = Assets(read_asset or (lambda path: (source.parent / path).read_bytes()), members)
     test = ET.Element(q("assessmentTest"), identifier=test_id, title=title)
     test.set(f"{{{TEST_EXT}}}supportedLanguages", lang.lower().replace("-", "_"))
 
@@ -164,19 +163,4 @@ def build(source, output):
         tmp_path.replace(output)
     finally:
         tmp_path.unlink(missing_ok=True)
-    print(f"{output} — {len(sections)} sections, {sum(len(s.items) for s in sections)} items, {total} marks")
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("markdown", type=Path)
-    parser.add_argument("-o", "--output", type=Path)
-    args = parser.parse_args()
-    try:
-        build(args.markdown, args.output or args.markdown.with_suffix(".qti.zip"))
-    except (ValueError, InvalidOperation, OSError) as exc:
-        sys.exit(str(exc))
-
-
-if __name__ == "__main__":
-    main()
+    return f"{output} — {len(sections)} sections, {sum(len(s.items) for s in sections)} items, {total} marks"
