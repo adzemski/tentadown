@@ -1,4 +1,4 @@
-"""Check Markdown exams and import, export or compare Inspera QTI 2.2 ZIP files."""
+"""Create and check Markdown exams and import, export or compare Inspera QTI 2.2 ZIP files."""
 import argparse
 from decimal import InvalidOperation
 import json
@@ -12,6 +12,39 @@ from .exporter import export_exam
 from .importer import import_exam
 from .markdown import read_exam, run_pandoc
 from .points import check_total, question_points
+
+
+EXAMPLE = """---
+title: Practice exam
+total-points: 3
+---
+
+# Part 1
+
+## Mean {#mean .numeric points="2" answer="5"}
+
+The mean of 2, 4 and 9 is {{answer}}.
+
+## Median {#median .multiple-choice points="1"}
+
+What is the median of 2, 4 and 9?
+
+- [ ] 2
+- [x] 4
+- [ ] 5
+"""
+
+
+def write_example(args):
+    output = args.output
+    output.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with output.open("x", encoding="utf-8", newline="\n") as file:
+            file.write(EXAMPLE)
+    except FileExistsError as exc:
+        raise ValueError(f"{output} already exists. Choose a new path with -o") from exc
+    print(f"Created {output}")
+    return 0
 
 
 def check_installation(_args):
@@ -91,6 +124,12 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     doctor = commands.add_parser("doctor", help="Check Python and Pandoc without an exam")
     doctor.set_defaults(handler=check_installation)
+
+    example = commands.add_parser("example", help="Create a practice exam with two questions")
+    example.add_argument("-o", "--output", type=Path, default=Path("example.md"),
+                         help="new file to create (default: example.md in the current folder)")
+    example.set_defaults(handler=write_example)
+
     add_points_commands(commands)
 
     export = commands.add_parser("export", help="Convert a Markdown exam to an Inspera QTI 2.2 ZIP")

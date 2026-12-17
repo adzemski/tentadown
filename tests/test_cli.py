@@ -1,4 +1,4 @@
-"""Check installation diagnostics and the script entry points."""
+"""Check installation diagnostics, the example exam and the script entry points."""
 import json
 import os
 from pathlib import Path
@@ -11,6 +11,62 @@ from unittest.mock import patch
 from tests.support import run_cli
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+class ExampleTest(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.folder = Path(work.name)
+
+    def test_example_help(self):
+        self.assertIn("example", run_cli("--help").stdout)
+        result = run_cli("example", "--help")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("example.md", result.stdout)
+        self.assertIn("--output", result.stdout)
+
+    def test_default_example_in_another_folder(self):
+        result = subprocess.run(
+            [sys.executable, "-m", "tentadown", "example"],
+            cwd=self.folder, capture_output=True, encoding="utf-8",
+            env=dict(os.environ, PATH="", PYTHONPATH=str(ROOT / "src")),
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("example.md", result.stdout)
+        exam = self.folder / "example.md"
+        report = run_cli("check", exam)
+        self.assertEqual(report.returncode, 0, report.stderr)
+        self.assertEqual(json.loads(report.stdout)["computed_total"], "3")
+        exported = run_cli("export", exam)
+        self.assertEqual(exported.returncode, 0, exported.stderr)
+        imported = run_cli("import", self.folder / "example.qti.zip", "-o", self.folder / "copy.md")
+        self.assertEqual(imported.returncode, 0, imported.stderr)
+
+    def test_custom_path_and_no_overwrite(self):
+        output = self.folder / "new folder" / "My exam.txt"
+        result = run_cli("example", "-o", output)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("{{answer}}", output.read_text(encoding="utf-8"))
+        output.write_text("My edits", encoding="utf-8")
+        result = run_cli("example", "--output", output)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("already exists", result.stderr)
+        self.assertIn("-o", result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        self.assertEqual(output.read_text(encoding="utf-8"), "My edits")
+
+    def test_dangling_symlink(self):
+        target = self.folder / "missing.md"
+        link = self.folder / "example.md"
+        try:
+            link.symlink_to(target)
+        except (NotImplementedError, OSError) as exc:
+            self.skipTest(f"Cannot create symbolic links: {exc}")
+        result = run_cli("example", "-o", link)
+        self.assertEqual(result.returncode, 1)
+        self.assertTrue(link.is_symlink())
+        self.assertFalse(target.exists())
 
 
 class InstallationTest(unittest.TestCase):

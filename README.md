@@ -1,241 +1,648 @@
 # Tentadown
 
-Tentadown converts between editable **Markdown** and **Inspera QTI 2.2 ZIPs**. Start from an existing Inspera (DISA) question set or write a new exam. You can check the points and compare a new export with the original question set. All commands run locally.
+Write an exam in a plain text file, check the points and turn it into a ZIP you can import into Inspera (DISA). You can also start with an existing [question set from Inspera](#import-from-qti). Tentadown works locally on your computer.
 
-[Setup](#one-time-setup) · [Import from QTI](#import-from-qti) · [Export for Inspera](#export-for-inspera) · [Write an exam](#write-your-own-exam) · [Question types](#item-types) · [Formatting and resources](#formatting-and-resources) · [Points](#read-the-points-reports) · [Compare ZIPs](#compare-two-question-sets)
+[One-time setup](#one-time-setup) · [First exam](#your-first-exam) · [City tour](#try-the-city-tour) · [Markdown format](#markdown-format) · [Commands](#command-reference) · [Troubleshooting](#troubleshooting)
+
+## Your first exam
+
+### Create a practice exam
+
+After [installing Tentadown](#one-time-setup), make an empty folder for practice. [Open a terminal in that folder](#open-a-terminal-in-any-folder), type the following command and press **Enter**.
+
+```sh
+tentadown example
+```
+
+Look in the folder for **example.md**. It’s a plain text file. The **.md** ending tells editors that the file uses Markdown, a way to mark headings and other formatting with ordinary characters.
+
+Open the file in Notepad on Windows, TextEdit on Mac or [another text editor](#create-and-edit-text-files). Keep the terminal open. You should see this complete exam, ready to edit.
+
+```markdown
+---
+title: Practice exam
+total-points: 3
+---
+
+# Part 1
+
+## Mean {#mean .numeric points="2" answer="5"}
+
+The mean of 2, 4 and 9 is {{answer}}.
+
+## Median {#median .multiple-choice points="1"}
+
+What is the median of 2, 4 and 9?
+
+- [ ] 2
+- [x] 4
+- [ ] 5
+```
+
+The **header** between the two `---` lines gives the exam its title and says it should be worth 3 points. The line `# Part 1` starts a **section**. Each line beginning with `##` starts a new **problem**.
+
+- **Mean** is a number question worth 2 points. The settings in braces give it a short name (`#mean`), tell Inspera to expect a number (`.numeric`) and give the correct answer (`5`). Students see a box where you wrote `{{answer}}`.
+- **Median** is a multiple-choice question worth 1 point. The `x` marks 4 as the correct answer. Students see all three choices with nothing selected.
+
+### Check the points and make a change
+
+In the terminal, run these two commands, one at a time.
+
+```sh
+tentadown questions example.md
+tentadown check example.md
+```
+
+The first lists the questions and their points. The second adds them up. Look for `"status": "match"` near the end. The two questions add up to the 3 points in the header.
+
+1. In your editor, change `points="2"` to `points="3"` on the **Mean** line. Save the file.
+2. Run `tentadown check example.md` again. You should see `mismatch`. The questions now add up to 4, while the header still says 3.
+3. Change the header to `total-points: 4`, save and check again. You should see `match`.
+
+### Export the exam and try it in Inspera
+
+```sh
+tentadown export example.md
+```
+
+You now have two files. Keep **example.md** for editing. Upload **example.qti.zip** to Inspera using **Import QTI → Create new (Skapa ny)**. Leave the ZIP intact. In **Preview → Check answer**, try entering 5 for Mean and choosing 4 for Median. After the change above, the two answers should earn 4 points together.
+
+**Keep both files private.** They contain the answer key. Each time you edit the text file, save it and export again to replace the ZIP. To keep an earlier ZIP, [choose a new output name](#export-for-inspera).
+
+### Try the city tour
+
+The [city tour exam](examples/city-tour.md) uses all ten question types. Students read a map, calculate travel times and weigh the pros and cons of closing a street to cars.
+
+<img src="examples/figures/city-map.png" width="420" alt="City tour map showing the museum, library, railway station and town hall around a crossroads">
+
+[Open a terminal](#open-a-terminal-in-any-folder) in the `examples` folder inside the Tentadown folder and run these commands.
+
+```sh
+tentadown check city-tour.md
+tentadown export city-tour.md
+```
+
+Look for a total of 25 points and a file called **city-tour.qti.zip**. If you copy the exam elsewhere, take the `figures` folder with it.
+
+### Create and edit text files
+
+Save each exam as a **plain text file** with the `.md` extension, for example `exam.md`.
+
+The easiest way to start your own exam is to run `tentadown example -o "My exam.md"` and edit the new copy. To start with a blank file, use **File → New** in your editor and save it in your exam folder.
+
+- **Windows — Notepad.** Right-click the file and choose **Open with → Notepad**. If the headings appear in large type and you cannot see the `#` marks, switch to [Markdown syntax in the View menu](https://blogs.windows.com/windows-insider/2025/05/30/text-formatting-in-notepad-begin-rolling-out-to-windows-insiders/). Save edits with **Ctrl + S**. For a new file, choose **File → Save As**, set **Save as type** to **All files** and enter `exam.md`.
+- **macOS — TextEdit.** Control-click the file in Finder and choose **Open With → TextEdit**. Save edits with **Command + S**. For a new file, choose **Format → Make Plain Text** if available, then save as `exam.md`. If asked which ending to keep, choose **.md**. If TextEdit changes the straight quotes or the three dashes, turn off **Smart Quotes** and **Smart Dashes** under **Edit → Substitutions**. See [TextEdit settings](https://support.apple.com/guide/textedit/txted1063/mac).
+- **Linux.** Open the file in your usual text editor, such as GNOME Text Editor or Kate. Save with **Ctrl + S**.
+- **Optional on all three systems — [Visual Studio Code](https://code.visualstudio.com/).** Choose **File → Open File** to edit an exam or **File → New Text File** and save as `exam.md`. Its [Markdown preview](https://code.visualstudio.com/docs/languages/markdown) is useful for checking lists, tables and pictures. Use Inspera’s preview to try the answer fields and scoring.
+
+## Markdown format
+
+[Question types](#question-types-at-a-glance) · [Header](#exam-header) · [Headings](#sections-and-problem-headings) · [Formatting](#formatting-questions) · [Pictures](#pictures) · [Math](#mathematics) · [Author-only notes](#author-only-notes)
+
+### Question types at a glance
+
+Choose one type for each problem. The first two types are useful for instructions and carry no points. Follow a link for a complete example and the settings each type accepts.
+
+| Type | What students see | Grading |
+| --- | --- | --- |
+| [`.document`](#document) | A page of instructions or background material | Ungraded |
+| [`.acknowledgement`](#acknowledgement) | A statement with Yes and No buttons | Ungraded |
+| [`.numeric`](#numeric-answers) | A box for a number | Automatic |
+| [`.text-entry`](#automatically-graded-text-entry) | A single line for a word or phrase | Automatic |
+| [`.true-false`](#true-or-false) | A choice between True and False | Automatic |
+| [`.multiple-choice`](#multiple-choice) | A list with one possible selection | Automatic |
+| [`.multiple-response`](#multiple-response) | Checkboxes for one or more selections | Automatic, with optional partial credit |
+| [`.short-text`](#short-text) | A plain text box with several lines | Manual |
+| [`.essay`](#essay) | An editor with formatting tools and a word count | Manual |
+| [`.code`](#code) | A code editor | Manual |
+
+### Exam header
+
+Place the header at the top of the file between two lines of three ordinary hyphens. The simplest header only needs a title. This example shows every available field.
+
+```yaml
+---
+title: "City tour: afternoon visit"
+lang: en-US
+total-points: 25
+resources:
+  - title: Formula sheet
+    file: handouts/formulas.pdf
+  - title: Calculator
+    url: https://www.desmos.com/scientific
+    match: match_all_after
+    rootUrl: https://www.desmos.com/
+---
+```
+
+Use the field names exactly as shown. Put a space after each colon and copy the indentation using spaces. Use straight double quotes around a title that contains a colon. The header uses a format called YAML.
+
+| Field | Required? | Value and default |
+| --- | --- | --- |
+| `title` | Yes | A nonempty plain text name for the question set. |
+| `lang` | No | One language for the whole exam, for example `sv-SE` for Swedish. Defaults to `en-US`. |
+| `total-points` | No | The intended maximum for the exam, zero or greater. Use a decimal point for fractions, such as `12.5`. Omit it to leave the total undeclared. A declared total must match before export. |
+| `resources` | No | A list of files and web links available throughout the exam, in the order listed. Omit the whole list if there are none. |
+
+#### Files and web links
+
+Start each resource with `- title:`. Indent its remaining fields as in the header above. Give each resource exactly one of `file` and `url`.
+
+| Field | Applies to | Meaning |
+| --- | --- | --- |
+| `title` | Both, required | The name students see. |
+| `file` | Attachment | A path starting from the folder containing the exam. For the example above, put `formulas.pdf` in a subfolder named `handouts`. Tentadown includes the file in the ZIP. |
+| `url` | Web link | A full address beginning with `https://` or `http://`. The ZIP stores the link. |
+| `match` | Web link, optional | Inspera’s link matching setting. Tentadown copies the value as written. |
+| `rootUrl` | Web link, optional | The root address for Inspera’s link settings. Keep the capital `U`. |
+
+If you import a question set, keep its `match` and `rootUrl` values unless you intend to change the link settings. Tentadown leaves out either setting when omitted. Test access in Inspera. Use filenames with an extension made of letters or digits, such as `.pdf` or `.png`.
+
+### Sections and problem headings
+
+After the header, start a section with `#` and each problem with `##`. **Leave a blank line before each heading** and a space after the `#` or `##`. Otherwise the heading can become part of the preceding problem. An exam needs at least one section and each section needs at least one problem or instruction page. They appear in file order.
+
+```markdown
+# Getting around
+
+## Walking time {#walking .numeric points="2" answer="30"}
+
+You walk 2 km at 4 km/h. The walk takes {{answer}} minutes.
+```
+
+- **Titles.** Use plain text for section and problem names. Section headings take no settings. Put all text for students inside a problem or a [document](#document). A problem continues until the next `##` or `#` heading. Deeper headings such as `###` are unsupported.
+- **Identifier.** Give every problem a unique name like `#walking` inside the braces. Start with an English letter, then use English letters, digits, hyphens or underscores. Keep it when reordering problems. Give a copied problem a new name.
+- **Type and settings.** Include one type starting with a dot. Separate settings with spaces and write each setting once, using straight quotes around its value. Use only the settings listed for that type.
+- **Points.** Every graded problem needs a positive maximum, such as `points="2"` or `points="0.5"`. Omit `points` entirely for documents and acknowledgements. Use a decimal point throughout the file.
+
+### Formatting questions
+
+Use these formats in the text of any problem. The [Pandoc Markdown guide](https://pandoc.org/MANUAL.html#pandocs-markdown) has more examples. Tentadown supports a subset of Markdown. Ordinary links, block quotes, HTML and blocks of code in student text are unsupported. Put web links in [exam resources](#files-and-web-links).
+
+#### Emphasis and spacing
+
+| To write | Type this |
+| --- | --- |
+| *Italic* text | `*Italic*` |
+| **Bold** text | `**Bold**` |
+| Underlined text | `[Underlined]{.underline}` |
+| A short code fragment | `` `fare(km)` `` |
+| A subscript or superscript | `CO~2~` or `cm^2^` |
+
+Separate paragraphs with a blank line. A single line break within a paragraph turns into a space. End a line with a backslash (`\`) to force a new line. For an extra visible blank line, put `&nbsp;` in a paragraph of its own.
+
+#### Lists and tables
+
+Begin a bullet with `- ` and a numbered step with `1. `, `2. ` and so on. Leave a blank line before and after a list or table. Use a simple table with a heading row and a row of dashes. Leave out captions, merged cells and footers.
+
+```markdown
+The city may close the street outside the station to cars on Saturdays.
+
+| Group | Request |
+| --- | --- |
+| Museum visitors | More space for people waiting outside |
+| Taxi drivers | A place to pick up passengers near the station |
+
+1. Explain how the closure would affect each group.
+2. Suggest a place where taxis could pick up passengers.
+```
+
+#### Pictures
+
+Save a PNG in the exam folder, or put it in a subfolder such as `figures`. Use a simple filename without spaces. The path starts in the folder containing the exam text file, even if you run Tentadown from elsewhere.
+
+```markdown
+Use the map to find the station.
+
+![City centre with four buildings around a crossroads](figures/city-map.png){width=600px}
+```
+
+This example uses the [city map](examples/figures/city-map.png) from the sample exam. Write a plain text description in square brackets. A picture normally appears where you put it. To place one above the question, add `{.main}` and give it a paragraph of its own. Each problem can have one main picture. To set the size, use `width`, `height` or both, for example `{.main width=480px height=320px}`. Use positive whole numbers of pixels. You can omit `px`. The [multiple-choice question](#multiple-choice) reuses the same path for a main picture.
+
+#### Mathematics
+
+Use dollar signs around a formula, for example `The taxi fare is $C = 5 + 2d$.` For an equation on its own line, put it in a separate paragraph.
+
+```markdown
+You walk 2 km along the river at a constant speed of 4 km/h.
+Use distance $d$ and speed $v$ to find the time in hours, then convert to minutes.
+
+$$t = \frac{d}{v}$$
+```
+
+Tentadown converts both forms to the same Inspera math format, so check the size and position in Preview. For more on writing formulas, see [Pandoc’s math syntax](https://pandoc.org/MANUAL.html#math).
+
+### Question types in detail
+
+These examples come from the [city tour](examples/city-tour.md). Each can go under a section heading. For questions with a map, copy the [figures folder](examples/figures) alongside your exam file. When adding a problem to the practice exam, give it a fresh identifier and update `total-points`. For automatically graded questions, a correct answer earns the full points and a wrong or blank answer earns zero, except where you enable partial credit.
+
+#### Document
+
+```markdown
+## Instructions {#instructions .document}
+
+You arrive by train and have an afternoon to explore the city.
+North is at the top of the map. The map is not drawn to scale.
+
+![City centre with four buildings around a crossroads](figures/city-map.png){width=600px}
+
+Use the marked crossings when planning your route. You may use a calculator.
+```
+
+Use a document for a page students only read. It takes no settings beyond its identifier and type. Omit the answer field.
+
+#### Acknowledgement
+
+```markdown
+## Before you start {#rules .acknowledgement}
+
+[I have read the instructions.]{.confirm}
+
+Continue to the map question.
+```
+
+Write one statement in square brackets followed by `{.confirm}` in its own paragraph. Inspera places Yes and No choices there. You can include text before and after it. There are no additional settings, correct answer or points.
+
+#### Numeric answers
+
+```markdown
+## Walking time {#walking .numeric points="2" answer="30" tolerance="0.1" width="5"}
+
+You walk 2 km along the river at a constant speed of 4 km/h.
+Use distance $d$ and speed $v$ to find the time in hours, then convert to minutes.
+
+$$t = \frac{d}{v}$$
+
+The walk takes {{answer}} minutes.
+```
+
+Put `{{answer}}` exactly once where students should enter the number. Give the maximum `points` and choose one way to specify the correct answer.
+
+| Settings | Accepted numbers |
+| --- | --- |
+| `answer="30"` | Exactly 30 |
+| `answer="30" tolerance="0.1"` | From 29.9 through 30.1, including both ends |
+| `min="29.9" max="30.2"` | From 29.9 through 30.2, including both ends |
+
+`tolerance` is an absolute difference, zero by default. It must be zero or greater and requires `answer`. When using bounds, give both `min` and `max`, with the lower value first, and omit `answer` and `tolerance`. The two bounds can be equal.
+
+Optional `width` gives the expected number of characters as a positive whole number. By default Tentadown uses the length of the longer of the two calculated bounds.
+
+#### Automatically graded text entry
+
+```markdown
+## Speed units {#units .text-entry points="2" answers="kilometres per hour|kilometers per hour"}
+
+A road sign gives a speed limit of 30 km/h. Write the unit km/h in full.
+{{answer}}
+```
+
+Put `{{answer}}` exactly once. Give the maximum `points` and either `answer="kilometres per hour"` for one accepted answer or `answers="kilometres per hour|kilometers per hour"` for alternatives separated by a vertical bar.
+
+| Optional setting | Default | Effect |
+| --- | --- | --- |
+| `case-sensitive` | `"false"` | Set to `"true"` to require matching capitalisation. |
+| `ignore-spaces` | `"false"` | Set to `"true"` to ignore spaces throughout the response and key. |
+| `width` | At least 20 characters, or the longest key if longer | A positive whole number for the expected field width. |
+
+Each accepted answer must be a single line of 1 to 500 characters without tabs. Tentadown trims spaces around each key. Keys must be distinct under the chosen matching rules. The whole student response must match. In the example, both `Kilometres per hour` and `kilometers per hour` earn 2 points. The abbreviation `km/h` earns zero, as does `kilometres  per hour` with two spaces after the first word.
+
+#### True or False
+
+```markdown
+## Taxi fare {#taxi .true-false points="2" answer="true"}
+
+A taxi fare in euros is given by $C = 5 + 2d$, where $d$ is the distance
+in kilometres. A 3 km ride costs 11 euros.
+```
+
+Give `points` and set `answer` to `"true"` or `"false"`. Use a separate problem for each statement. True and False appear in that order after the text. To move the choices, put `{{answer}}` once in its own paragraph, for example before a hint.
+
+#### Multiple choice
+
+```markdown
+## City map {#map .multiple-choice points="2"}
+
+![Museum northwest, library northeast, station southwest, town hall southeast](figures/city-map.png){.main width=600px}
+
+North is at the top. Which building is directly north of the railway station?
+
+- [ ] The library
+- [x] The museum
+- [ ] The town hall
+```
+
+Give `points` and mark exactly one correct option. Students can select one answer. The checkbox list itself determines where the options appear.
+
+**For both choice types**, use one bullet list of at least two options. Keep it outside any other list. Start each option with `- [x]` for correct or `- [ ]` for incorrect, followed by a space and the option text on the same line. Keep each option to one paragraph. Omit `{{answer}}`. Students see the options in the order you wrote them, initially unselected.
+
+#### Multiple response
+
+```markdown
+## Travel time {#travel .multiple-response points="4"}
+
+Which journeys take exactly 30 minutes at a constant speed?
+
+- [x] Walking 3 km at 6 km/h
+- [ ] Cycling 6 km at 15 km/h
+- [x] Driving 25 km at 50 km/h
+```
+
+Mark at least one correct option. Give the maximum `points` for the whole question. The default `scoring="exact"` gives 4 points only for selecting walking and driving together. Any other selection earns zero.
+
+For partial credit, replace the heading above with the one used in the city tour exam.
+
+```markdown
+## Travel time {#travel .multiple-response points="4" scoring="per-true" wrong="-1" max-selections="2"}
+```
+
+Each correct selection earns an equal share of the maximum. Here, walking alone earns 2 points, walking and cycling together earn 1, and cycling alone earns zero.
+
+| Setting | Rules |
+| --- | --- |
+| `scoring` | `"exact"` (default) or `"per-true"` for partial credit. |
+| `max-selections` | Use `"unlimited"` or a whole number from the number of correct options through the total number of options. Defaults to `"unlimited"` for exact scoring. Required for partial credit. |
+| `wrong` | Only for partial credit. Give zero (the default) or a negative number for each incorrect selection. The score cannot fall below zero. |
+
+With unlimited selections and no deduction, selecting every option earns full points under partial credit.
+
+#### Short text
+
+```markdown
+## Giving directions {#directions .short-text points="3" lines="5"}
+
+![Crossings on all four sides. Museum northwest, library northeast, station southwest, town hall southeast.](figures/city-map.png){.main width=600px}
+
+Describe two ways to get from the railway station to the library using
+the marked crossings. Name the building you pass on each route.
+
+{{answer}}
+
+Use one sentence per route.
+```
+
+Give `points` for manual grading. The plain text box starts at three lines. Optional `lines` sets its initial height to a positive whole number. It expands as students type.
+
+**For all three manually graded types**, the answer field follows the problem text by default. To place it earlier, use a single `{{answer}}` in its own paragraph, as above. Leave the grading key out of the student text.
+
+#### Essay
+
+```markdown
+## A car-free street {#street .essay points="6" lines="20"}
+
+The city is considering closing the street between the station and
+the museum to cars on Saturdays.
+
+| Group | Request |
+| --- | --- |
+| Museum visitors | More space for people waiting outside |
+| Taxi drivers | A place to pick up passengers near the station |
+
+Should the city try the closure? Explain how it would affect each
+group and suggest one way to address a drawback of your proposal.
+```
+
+Give `points` for manual grading. The editor includes formatting tools and a word count. Optional `lines` sets its initial height to a positive whole number, defaulting to 17. The editor expands as students type.
+
+#### Code
+
+```markdown
+## Fare calculator {#fare .code points="4"}
+
+Write a Python function `fare(km)` that returns the cost of a taxi ride
+in euros. The starting fare is 5 euros. Each kilometre adds 2 euros.
+Allow fractional distances, such as 1.5 km.
+```
+
+Give `points` for manual grading. Students get a code editor. Specify the programming language in the question text. This type has no language or height setting and does not run the student’s code.
+
+### Author-only notes
+
+Keep a solution, reminder or working output alongside a problem by enclosing it in an `author-only` block. For example, add this after [Giving directions](#short-text).
+
+````markdown
+```author-only
+One route goes north past the museum, then east to the library.
+The other goes east past the town hall, then north to the library.
+```
+````
+
+Put the opening and closing lines on their own. Use three or more backticks or tildes. Close with the same character at least as many times. The label `{.author-only}` also works. A missing closing line stops processing.
+
+The `questions`, `check` and `export` commands skip the whole block, including headings, answer markers and pictures inside it. Keep the [map](#pictures) outside the block so students can see it. The notes stay in the text file and cannot be recovered from the ZIP. Tentadown does not export grader notes or rubrics.
 
 ## One-time setup
 
-Install **uv** and **Pandoc 3**. [uv](https://docs.astral.sh/uv/guides/projects/) sets up a separate Python 3.12 environment for this tool. You can start without Python installed or leave an existing Miniconda setup in place. Pandoc reads the Markdown files.
+Install Tentadown once for your user account on each computer. Then you can open a terminal in **any exam folder** and run commands such as `tentadown check "exam.md"`. You can keep your exams in separate course folders, including folders in Dropbox or OneDrive.
 
-On **Windows**, open PowerShell and run these commands.
+### 1. Install uv and Pandoc 3
+
+Stay online during setup. [uv](https://docs.astral.sh/uv/guides/tools/) installs Tentadown and handles Python for you. [Pandoc](https://pandoc.org/installing.html) reads the Markdown files. You can leave any existing Python or Miniconda installation in place.
+
+Follow the instructions for your operating system. Copy one command at a time and press **Enter** after each one.
+
+**Windows** — Open the Start menu, search for **PowerShell** and open it. Run these commands.
 
 ```powershell
 winget install --id astral-sh.uv -e
 winget install --id JohnMacFarlane.Pandoc -e
 ```
 
-On **macOS** with Homebrew, open Terminal and run this command.
+If Windows cannot find `winget`, use the [Windows instructions for uv](https://docs.astral.sh/uv/getting-started/installation/#standalone-installer) and the [Pandoc Windows installer](https://pandoc.org/installing.html#windows) (`.msi`).
+
+**macOS** — Press **Command + Space**, type **Terminal** and press **Return**. If you have Homebrew, run this command.
 
 ```sh
 brew install uv pandoc
 ```
 
-Without Homebrew or WinGet, use the [standalone uv installer](https://docs.astral.sh/uv/getting-started/installation/#standalone-installer) and the [Pandoc installer](https://pandoc.org/installing.html) for your system.
+Without Homebrew, use the [standalone uv installer](https://docs.astral.sh/uv/getting-started/installation/#standalone-installer) and the [Pandoc macOS installer](https://pandoc.org/installing.html#macos) (`.pkg`).
 
-### Check the installation
-
-Open a new terminal in the folder containing `pyproject.toml` and `uv.lock`. Keep the whole project together, including the hidden [`.python-version`](.python-version) file.
-
-If the tool folder syncs through **Dropbox or OneDrive**, use `uv run --isolated` instead of `uv run` throughout this guide. This keeps the temporary Python environment outside the synced folder.
-
-Run the installation check while online the first time.
+**Linux** — Open Terminal and run the [uv installer](https://docs.astral.sh/uv/getting-started/installation/#standalone-installer).
 
 ```sh
-uv run tentadown doctor
+curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-You should see the Python and Pandoc versions followed by **Tentadown is ready.** You can then work offline. Run `uv run tentadown --help` to see all commands.
+Install Pandoc 3 through your distribution’s software manager. If it only offers an older version, follow the [Pandoc Linux instructions](https://pandoc.org/installing.html#linux).
 
-If your network blocks Python downloads, you can use an existing Python 3.12 installation by adding `--no-managed-python` after `uv run` in each command.
-
-## Import from QTI
-
-In Inspera, export a **question set** as **QTI 2.2** with **Include Inspera namespaces and content** enabled. Save the ZIP intact. From the Tentadown folder, run the following command.
+**On all systems**, close the terminal application and open it again. Check that both commands print a version number. The first line from Pandoc should start with `pandoc 3.`.
 
 ```sh
-uv run tentadown import "exams/original.zip" -o "exams/editable.md"
+uv --version
+pandoc --version
 ```
 
-Open `exams/editable.md` to edit the questions, answers and marks. Keep the adjacent `editable-assets/` folder with the Markdown file if the exam has pictures or attachments. External links stay as links. Keep these files private because the Markdown includes the answer key.
+### 2. Open a terminal in the Tentadown folder
 
-Without `-o`, both `original.zip` and `original.qti.zip` produce `original.md` beside the ZIP. Import refuses to replace existing Markdown or asset folders. To keep the original ZIP when you [export](#export-for-inspera) after editing, choose a different output path with `-o`.
+If you already have the Tentadown folder, use it. Otherwise, on GitHub choose **Code → Download ZIP** at the top of the project page and extract the Tentadown ZIP. On Windows, right-click the ZIP and choose **Extract All**.
 
-Tentadown exports the Markdown to a temporary ZIP and [compares it with the original](#compare-two-question-sets) before saving. It accepts a single-language question set with one test part and the [item types](#item-types) and scoring rules described below. An unsupported interaction, a custom scoring rule or a failed comparison stops the import. Standalone question banks and other QTI versions are outside this format.
+Find the folder containing `pyproject.toml`, `README.md` and the `src` folder together. You may need to open a second folder inside the first one.
 
-The imported file uses new question IDs such as `q1` and `q2`. A numeric tolerance becomes inclusive `min` and `max` bounds. Author-only notes are absent from QTI and cannot be recovered.
+#### Open a terminal in any folder
 
-## Export for Inspera
+A terminal is a window where you type commands. Use the Tentadown folder for installation. After setup, use the same steps in the folder containing your exam.
 
-Run these commands from the same folder on Windows or macOS.
+| System | How to open a terminal in a folder |
+| --- | --- |
+| Windows | In File Explorer, click the address bar at the top, type `powershell` and press **Enter**. |
+| macOS | In Finder, choose **View → Show Path Bar** if needed. Control-click the folder at the bottom of the window and choose **Open in Terminal** or **Services → New Terminal at Folder**. |
+| Linux | In your file manager, right-click an empty area of the folder and choose **Open in Terminal**. The wording varies by desktop. |
 
-[Write your exam](#write-your-own-exam) in Markdown. The commands below assume you have saved it as `exams/exam.md`. You can use another path, including a file outside this repository. Git ignores the local `exams/` and `exports/` directories and ZIP files. Keep the Markdown and ZIP private because both contain the answer key.
+### 3. Install the Tentadown command
+
+Run both commands from the Tentadown folder. **Include the final dot** on the first line. It tells uv to install the project in the current folder.
 
 ```sh
-uv run tentadown questions "exams/exam.md"
-uv run tentadown check "exams/exam.md"
-uv run tentadown export "exams/exam.md" -o "exports/exam.qti.zip"
+uv tool install --managed-python --python 3.12 .
+uv tool update-shell
 ```
 
-The first command lists the questions. Look for `"status": "match"` in the [points check](#read-the-points-reports). The `export` command reports the section, item and point totals. Without `-o`, it writes `exam.qti.zip` beside `exam.md`. Each export replaces any file at the output path.
+The first command sets up a separate copy of Tentadown using Python 3.12. The second makes the `tentadown` command available in new terminals. **Quit the terminal application completely** so it picks up the change when you reopen it.
 
-In Inspera, choose **Import QTI → Create new (Skapa ny)** and select `exports/exam.qti.zip`. Use **Preview → Check answer** to check how questions appear and how answers are scored.
+### 4. Check the installation
 
-## Write your own exam
+Open a new terminal in your Documents folder or an exam folder, away from the Tentadown folder. Run this command.
 
-Use one UTF-8 Markdown file per exam. Write the sections and questions in the order students should see them.
-
-- Start with a YAML block between `---` lines. Give the exam a `title`. Set `total-points` to catch scoring mistakes and `lang` to choose one language for the whole exam. The default is `en-US`.
-- Start each section with `#` and each item, including instruction pages, with `##`. Use plain text for titles. Each section needs at least one item.
-- In braces after the item title, give a unique, stable ID such as `#mean` and one type such as `.numeric`. Start the ID with a letter and use only English letters, digits, hyphens and underscores.
-- Add a positive `points` value to each graded item. Omit it for documents and acknowledgements. Put answer keys in the heading attributes or the checked options. Use the body for the student prompt and keep [author-only notes](#author-only-notes) in a separate fenced block.
-
-The YAML header goes at the top of the file. Replace the title and total with your own values. You can omit the entire `resources` list when you have no [attachments or links](#math-pictures-and-resources).
-
-```yaml
----
-title: "Your exam title"
-lang: en-US
-total-points: 100
-resources:
-  - title: Formula sheet
-    file: formula-sheet.pdf
-  - title: Calculator
-    url: https://www.desmos.com/scientific
-    match: match_all_after
----
+```sh
+tentadown doctor
 ```
 
-After the header, add a section heading such as `# Part 1`. Leave a blank line before each item. A numeric question might look like this.
+You should see the Python and Pandoc versions followed by **Tentadown is ready.** You can now work offline. If you previously used `uv run tentadown`, you can drop the `uv run` prefix. [Try the practice exam](#your-first-exam) or run `tentadown --help` to see all commands. If the check fails, see [Troubleshooting](#troubleshooting).
 
-```markdown
-## Mean {#mean .numeric points="2" answer="5"}
+## Command reference
 
-The mean of 2, 4 and 9 is {{answer}}.
+[Open a terminal](#open-a-terminal-in-any-folder) in your exam folder. You can also use paths such as `"Course A/exam.md"`. Put quotation marks around names with spaces. Run `tentadown --help` for the command list or add `--help` to any command, for example `tentadown export --help`.
+
+| Command | Use it to |
+| --- | --- |
+| [`tentadown doctor`](#doctor) | Check the installation. |
+| [`tentadown example`](#example) | Create a practice exam. |
+| [`tentadown questions exam.md`](#questions) | List problems and their maximum points. |
+| [`tentadown check exam.md`](#check) | Compare the sum of points with the header. |
+| [`tentadown export exam.md`](#export-for-inspera) | Make an Inspera QTI 2.2 ZIP. |
+| [`tentadown import original.zip`](#import-from-qti) | Turn an Inspera question set into editable text. |
+| [`tentadown compare original.zip exam.qti.zip`](#compare-two-question-sets) | Check a new export against the original. |
+
+For `example`, `export` and `import`, use `-o` or `--output` followed by a filename to choose where to save the result. Tentadown creates missing parent folders. A relative output path starts in the terminal’s current folder.
+
+### Doctor
+
+```sh
+tentadown doctor
 ```
 
-## Item types
+Shows the Python version and location, checks for Pandoc 3 and reports whether the installation is ready. You can use `example` and `compare` without Pandoc.
 
-| Type | What to write | What students see |
+### Example
+
+```sh
+tentadown example
+tentadown example -o "My exam.md"
+```
+
+Each command creates a new copy of the [two-question practice exam](#your-first-exam). The default filename is `example.md` in the current folder. If the file exists, Tentadown asks you to choose another name and leaves your edits intact.
+
+### Questions
+
+```sh
+tentadown questions exam.md
+```
+
+Lists each problem in order, including ungraded pages with zero points. The report gives `section_number`, `section`, `id`, `title`, `type` and `points` for each one.
+
+### Check
+
+```sh
+tentadown check exam.md
+```
+
+Reports section subtotals, their sum (`computed_total`) and the header total (`declared_total`).
+
+| Status | Meaning | What to do |
 | --- | --- | --- |
-| `.document` | Instructions or background information | An ungraded page |
-| `.acknowledgement` | `[I have read the rules.]{.confirm}` in its own paragraph | A Yes/No question worth zero points. Text can follow it. |
-| `.numeric` | One `{{answer}}` and either `answer` or both `min` and `max` | An automatically graded number field |
-| `.text-entry` | One `{{answer}}` and either `answer` or `answers` | An automatically graded single-line text field |
-| `.true-false` | One statement and `answer="true"` or `answer="false"` | True and False, in that order |
-| `.multiple-choice` | A task list with exactly one checked option | Radio buttons for a single selection |
-| `.multiple-response` | A task list with one or more checked options | Checkboxes with exact grading or partial credit |
-| `.short-text` | A prompt and optionally `lines="10"` | A manually graded plain-text field that starts at three lines by default |
-| `.essay` | A prompt and optionally `lines` | A manually graded rich-text editor with a word count and 17 lines by default |
-| `.code` | A prompt that names the programming language | A manually graded code editor |
+| `match` | Both totals agree. | Export to check the rest of the exam. |
+| `mismatch` | The totals differ. | Check the points on each problem and the header. Export stops until they agree. |
+| `undeclared` | The header omits `total-points`. | Add it if you want to check the total. Export can proceed without it. |
 
-For numeric and text entries, place `{{answer}}` exactly once in the prose. Text after the marker appears after the field. Set `width` to the expected character count if needed. For True/False and manually graded items, the answer field follows the prompt by default. To move it earlier, put `{{answer}}` in a paragraph of its own.
+Both points commands work before you add the pictures and attachments. A matching total only confirms the arithmetic. Export also checks the question settings, answer fields, formatting and referenced files.
 
-### Numeric answers
-
-Use `answer="5"` for an exact match. To accept a range, choose one of these forms.
-
-- `answer="0.00056" tolerance="0.00002"` allows an absolute difference of up to 0.00002 in either direction.
-- `min="0.00054" max="0.00058"` gives the same range. Use explicit bounds when the range is asymmetric.
-
-Both endpoints count. A match earns full points. An incorrect or blank response earns zero.
-
-### Automatically graded text entry
-
-```markdown
-## Estimator {#estimator .text-entry points="2" answers="OLS|ordinary least squares"}
-
-Which estimator minimizes the sum of squared residuals? {{answer}}
-```
-
-Use `answer="GDP"` for a single word or phrase. Use `answers="OLS|ordinary least squares"` for alternatives, separated by a vertical bar. Each answer must be a distinct single line of 1 to 500 characters. The converter trims spaces around each authored answer. It compares the student's entire response, including its spacing and punctuation. Matching ignores capitalization by default. Add `case-sensitive="true"` when capitalization matters. Add `ignore-spaces="true"` to ignore spaces in both the key and the student's response, as in some native Inspera exports. [Inspera Text Entry documentation](https://support.inspera.com/hc/en-us/articles/360024298132-Text-Entry)
-
-In this example, `ols` and `ordinary least squares` each earn 2 points. A blank field or `least squares` earns zero.
-
-### Graded True/False
-
-```markdown
-## Intercept {#intercept .true-false points="2" answer="true"}
-
-In the fitted regression $\hat y = 3 + 2x$, the predicted value at $x = 0$ is 3.
-```
-
-Give each independently graded statement its own ID and points. A correct answer earns full points. A wrong or blank answer earns zero.
-
-### Multiple Choice and Multiple Response
-
-Write a single top-level Markdown task list where the choices should appear. Include at least two alternatives. Write the text on the same line as the checkbox and omit `{{answer}}`. Start each correct alternative with `- [x]` and each incorrect alternative with `- [ ]`. The converter preserves source order and leaves every choice initially unselected. The item’s `points` is its maximum under either grading scheme.
-
-```markdown
-## Inference {#inference .multiple-response points="4"}
-
-Select all true statements about the reported two-sided t-test.
-
-- [x] At the same degrees of freedom, t-statistics of $-2$ and $2$ give the same two-sided p-value.
-- [ ] A p-value is the probability that the null hypothesis is true.
-- [x] The test statistic for a zero null is the estimate divided by its standard error.
-```
-
-For a **single answer**, use `.multiple-choice` and check exactly one alternative. Selecting it earns the full points. A wrong or blank answer earns zero.
-
-For **multiple answers**, use `.multiple-response`. With the default **exact selection**, the student must select every checked alternative and leave every other alternative unselected to earn the points. A subset, an extra selection, or a blank earns zero.
-
-For **partial credit**, keep the same list and replace its heading with the following line.
-
-```markdown
-## Inference {#inference .multiple-response points="4" scoring="per-true" wrong="-1" max-selections="2"}
-```
-
-Each correct selection earns an equal share of the points. Here each earns 2 and a wrong selection deducts 1, so choosing the first two alternatives earns 1 point. Set `wrong` to zero (the default) or a negative number. Unselected alternatives contribute zero. The score cannot fall below zero.
-
-Partial credit requires an explicit `max-selections`. Specify `"unlimited"` or an integer from the number of correct alternatives through the total number of alternatives. With unlimited selections and no deduction, selecting everything earns full marks. For exact selection, the limit is optional and defaults to unlimited.
-
-## Formatting and resources
-
-### Paragraph spacing and tables
-
-Separate paragraphs with a blank line in Markdown. Inspera displays a blank line between ordinary prompt paragraphs. A single newline within a Markdown paragraph wraps normally. End a line with a backslash for a hard line break within that paragraph.
-
-A standalone inline picture or a list can follow its introduction directly. To request a visible blank line there or at the end of a prompt, write `&nbsp;` on its own, separated from other blocks by blank lines. In a Markdown list, blank lines between entries give each entry its own paragraph.
-
-Use simple Markdown pipe tables with one header row. Leave out captions, merged cells and footers.
-
-### Author-only notes
-
-Use an `author-only` fence to keep notes or editable output beside a question. For example, paste the contents of the Stata Results window into the fence. It preserves column alignment in a Markdown preview, so you can edit the values and take a screenshot. Link the finished PNG outside the fence if students should see it.
-
-````markdown
-```author-only
-. regress price mpg
-
-       price | Coefficient  Std. err.
--------------+-----------------------
-         mpg |   -238.8943    53.0767
-```
-
-![Regression of price on mileage](figures/price-mpg.png){.main}
-
-Interpret the coefficient on mileage.
-````
-
-Put each fence on its own line. You can repeat the block beside any question. The `export`, `questions` and `check` commands skip everything inside, including image links and `{{answer}}` markers. A missing closing fence stops the export and reports the opening line.
-
-These notes stay in the Markdown file. Tentadown does not support `.marking` blocks or importing grading rubrics.
-
-### Math, pictures and resources
-
-- **Math.** Write inline math as `$...$`. For an equation on its own line, put it in a separate paragraph. Tentadown uses the same math formatting for `$...$` and `$$...$$`, so preview the result in Inspera.
-- **Pictures.** Use PNG files with paths relative to the Markdown file. Put `![Description](figures/name.png){.main}` on its own in a paragraph for one illustration above the prompt. Use `![Description](figures/name.png)` for a picture within the prompt. Add dimensions such as `{width=369px height=87px}` if needed. Reuse the same path wherever the image should appear.
-- **Exam resources.** List attachments and links under `resources` in display order. Each entry needs a `title` and either a relative `file` path or an HTTP(S) `url`. The ZIP includes local files. For external links, preserve any required `match` and `rootUrl` settings.
-
-## Read the points reports
-
-The `questions` and `check` commands write JSON to standard output and work before you add the image files or attachments. Point values are decimal strings to preserve fractional marks.
-
-- `questions` lists each item in exam order with `section_number`, `section`, `id`, `title`, `type` and `points`. Ungraded items contribute zero.
-- `check` reports section subtotals and compares `computed_total` with `declared_total` from the YAML `total-points` field. A match returns exit code 0. A mismatch (`mismatch`) or missing declaration (`undeclared`) returns 1. The `export` command rejects a mismatch but allows an omitted total.
-
-A successful question listing returns 0. Both commands return 2 for input errors and print the diagnostic to standard error.
-
-## Compare two question sets
-
-To check a new export, pass the original QTI 2.2 export first and the generated ZIP second. For an Inspera export, choose **QTI 2.2** and enable **Include Inspera namespaces and content**.
+### Export for Inspera
 
 ```sh
-uv run tentadown compare "exams/original.zip" "exports/exam.qti.zip"
+tentadown export exam.md
 ```
 
-The comparison checks section and question order, text, paragraph spacing, line breaks, answer fields, scoring, pictures and exam resources. IDs can change, and repeated images can share a single file. If you deliberately changed the exam title, add `--expected-title "New title"`. Preview the imported set in Inspera to check how it looks and scores there.
+Writes `exam.qti.zip` beside the input file and reports the section, item and point totals. Local pictures and attachments travel inside the ZIP. **Export replaces any existing file at the output path.** To keep an earlier ZIP, choose a different name.
+
+```sh
+tentadown export exam.md -o "exports/revised.qti.zip"
+```
+
+In Inspera, choose **Import QTI → Create new (Skapa ny)** and select the ZIP. Use **Preview → Check answer** to check how questions appear and how answers are scored.
+
+### Import from QTI
+
+In Inspera, export a **question set** as **QTI 2.2** with **Include Inspera namespaces and content** enabled. Save the ZIP intact. If it is named `original.zip`, run this command in its folder.
+
+```sh
+tentadown import original.zip -o exam.md
+```
+
+Edit `exam.md` in your [text editor](#create-and-edit-text-files). If the question set includes pictures or attachments, keep the new `exam-assets` folder next to the file. Web links stay as links.
+
+- **Names.** Without `-o`, either `original.zip` or `original.qti.zip` produces `original.md` beside the ZIP. Import refuses to replace a text file or an existing folder it needs for attachments. If your original is named `original.qti.zip`, choose a different output name when exporting your edits.
+- **Supported exams.** Import expects a single language, one test part and the [question types](#question-types-at-a-glance) and scoring rules described above. Standalone question banks, other QTI versions and custom scoring rules are unsupported.
+- **Verification.** Before saving, Tentadown exports the text to a temporary ZIP and [compares it with the original](#compare-two-question-sets). If it cannot reproduce the question set, it stops and reports the problem.
+- **What changes.** Problems receive fresh identifiers such as `q1` and `q2`. A numeric tolerance becomes inclusive `min` and `max` bounds. The text may look different even when the question set matches. Author-only notes are absent from the ZIP.
+
+### Compare two question sets
+
+To verify an import before making edits, export the imported file again and compare the two ZIPs. Put the original first and the Tentadown export second.
+
+```sh
+tentadown export exam.md
+tentadown compare original.zip exam.qti.zip
+```
+
+The comparison checks the title, sections, problem order, wording, formatting, equations, answer fields, scoring, feedback, pictures and resources. It allows new identifiers and shared copies of repeated pictures. A successful comparison reports the counts and total points. If the files differ, Tentadown reports where it found differences.
+
+If you deliberately renamed the exam, give its new title with `--expected-title`. Other checks still apply.
+
+```sh
+tentadown compare original.zip exam.qti.zip --expected-title "Revised exam"
+```
+
+### Reports and exit codes for scripts
+
+`questions` and `check` write JSON to standard output. Point values are decimal strings to preserve fractional marks. Diagnostics go to standard error. All commands return 0 on success. A command-line usage error returns 2.
+
+- `questions` and `check` return 2 for input errors. `check` returns 1 for `mismatch` or `undeclared`.
+- The other commands return 1 for processing errors. `compare` also returns 1 when the question sets differ.
+
+## Troubleshooting
+
+| What happened | What to do |
+| --- | --- |
+| The terminal cannot find `uv` or `pandoc`, or Pandoc reports version 2. | Revisit [step 1](#1-install-uv-and-pandoc-3) for the affected program. Restart the terminal application and check the versions again. |
+| The install command cannot find a Python project. | Run `ls` to list the current folder. If you cannot see `pyproject.toml` and `src`, [open the correct folder](#2-open-a-terminal-in-the-tentadown-folder). Include the dot at the end of the install command. |
+| Your network blocks Python downloads and you already have Python 3.12. | In step 3, use `uv tool install --no-managed-python --python 3.12 .` for the first command. Keep that Python installation on your computer. |
+| The terminal cannot find `tentadown`. | Run `uv tool list`. If Tentadown is missing, repeat [step 3](#3-install-the-tentadown-command). If it is listed, run `uv tool update-shell`, quit the terminal application and reopen it. |
+| Tentadown cannot find the exam file. | Run `ls` in the terminal. Check the folder, spelling and file extension. Put the complete filename in double quotes, including any spaces. |
+| `example` is missing from `tentadown --help`. | [Update the installed command](#update-or-remove-tentadown) from the current project folder. |
+| Tentadown cannot read the header or question settings. | Check that the file is plain text. Use three ordinary hyphens (`---`) and straight quotes (`points="2"`). In TextEdit, check **Edit → Substitutions**. |
+| You see a decoding error or letters such as å, ä and ö look wrong. | Tentadown reads UTF-8 text. Open the original in an editor that shows the letters correctly, then save a copy with **UTF-8** selected as the encoding. |
+
+## Update or remove Tentadown
+
+To update, [open a terminal in the new Tentadown folder](#2-open-a-terminal-in-the-tentadown-folder) after downloading and extracting the new version. The installed command keeps using the old copy until you reinstall it. If you used `--no-managed-python` during setup, use that option again in place of `--managed-python` below.
+
+```sh
+uv tool install --reinstall --managed-python --python 3.12 .
+tentadown doctor
+```
+
+To remove the command, run `uv tool uninstall tentadown` from any folder. Your exam files stay where you saved them.
 
 ---
 

@@ -82,7 +82,7 @@ The exporter uses the `true_false` interaction variant from the GU export with e
 
 The native two-answer export used during development puts the first answer in `correctResponse` and checks every accepted answer in the scoring and feedback rules. The exporter follows that structure. The native example ignores spaces. The importer represents this with `ignore-spaces="true"`. By default, spaces count in student responses.
 
-For the [estimator example](README.md#automatically-graded-text-entry), try `ols` and `ordinary least squares` separately. Each should earn 2 points. A blank field, `least squares` and `ordinary  least squares` with two spaces should earn zero.
+For the [speed units example](README.md#automatically-graded-text-entry), try `Kilometres per hour` and `kilometers per hour` separately. Each should earn 2 points. A blank field, `km/h` and `kilometres  per hour` with two spaces should earn zero.
 
 ### Full exam
 
