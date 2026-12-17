@@ -1,0 +1,10 @@
+# Local exam sources, resources and QTI packages
+/exams/
+/build/
+*.zip
+
+# Python and macOS
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store

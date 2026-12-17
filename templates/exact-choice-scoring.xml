@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<responseProcessing xmlns="http://www.imsglobal.org/xsd/imsqti_v2p2">
+  <responseCondition>
+    <responseIf>
+      <isNull><variable identifier="$response"/></isNull>
+      <setOutcomeValue identifier="SCORE"><baseValue baseType="float">0</baseValue></setOutcomeValue>
+      <setOutcomeValue identifier="FEEDBACK"><baseValue baseType="identifier">feedback_unanswered</baseValue></setOutcomeValue>
+    </responseIf>
+    <responseElseIf>
+      <match><variable identifier="$response"/><correct identifier="$response"/></match>
+      <setOutcomeValue identifier="SCORE"><variable identifier="SCORE_ALL_CORRECT"/></setOutcomeValue>
+      <setOutcomeValue identifier="FEEDBACK"><baseValue baseType="identifier">feedback_correct</baseValue></setOutcomeValue>
+    </responseElseIf>
+    <responseElse>
+      <setOutcomeValue identifier="SCORE"><baseValue baseType="float">0</baseValue></setOutcomeValue>
+      <setOutcomeValue identifier="FEEDBACK"><baseValue baseType="identifier">feedback_wrong</baseValue></setOutcomeValue>
+    </responseElse>
+  </responseCondition>
+</responseProcessing>

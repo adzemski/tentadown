@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='utf-8'?>
+<responseProcessing xmlns="http://www.imsglobal.org/xsd/imsqti_v2p2" xmlns:inspera="http://www.inspera.no/qti">
+  <responseCondition>
+    <responseIf>
+      <and>
+        <isNull>
+          <variable identifier="$response" />
+        </isNull>
+      </and>
+      <setOutcomeValue identifier="FEEDBACK">
+        <baseValue baseType="identifier">feedback_unanswered</baseValue>
+      </setOutcomeValue>
+    </responseIf>
+    <responseElse>
+      <setOutcomeValue identifier="FEEDBACK">
+        <baseValue baseType="identifier">feedback_answered</baseValue>
+      </setOutcomeValue>
+    </responseElse>
+  </responseCondition>
+  <responseCondition inspera:type="max_score_upper_bound">
+    <responseIf>
+      <and>
+        <gte>
+          <variable identifier="SCORE" />
+          <baseValue baseType="float">$maximum</baseValue>
+        </gte>
+      </and>
+      <setOutcomeValue identifier="SCORE">
+        <baseValue baseType="float">$maximum</baseValue>
+      </setOutcomeValue>
+    </responseIf>
+  </responseCondition>
+</responseProcessing>
