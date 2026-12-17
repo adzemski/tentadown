@@ -79,7 +79,7 @@ Label: {{answer}}
         self.assertEqual(score_response(item, None), (0, "feedback_unanswered"))
 
     def test_inline_field_and_scoring(self):
-        self.write_exam('''## Regression {#stage .text-entry points="2.5" answers="first stage | first-stage regression" width="24"}
+        self.write_exam('''## Regression {#stage .text-entry points="2.5" answers="first stage | first-stage regression" input-width="24"}
 
 The name of this regression is {{answer}}.
 
@@ -137,7 +137,7 @@ The code is {{answer}}.
             ('answers="GDP|gdp"', marker), ('answer="x" case-sensitive="maybe"', marker),
             ('answer="x" ignore-spaces="maybe"', marker),
             ('answers="OLS|O LS" ignore-spaces="true"', marker),
-            (f'answer="{"x" * 501}"', marker), ('answer="x" width="0"', marker),
+            (f'answer="{"x" * 501}"', marker), ('answer="x" input-width="0"', marker),
             ('answer="x"', "Missing."), ('answer="x"', marker + " and " + marker),
         ]
         for attrs, prompt in cases:

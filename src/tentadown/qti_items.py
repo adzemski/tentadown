@@ -35,11 +35,17 @@ ALLOWED = {
     "true-false": {"points", "answer"},
     "multiple-choice": {"points"},
     "multiple-response": {"points", "scoring", "wrong", "max-selections"},
-    "numeric": {"points", "answer", "tolerance", "min", "max", "width"},
-    "text-entry": {"points", "answer", "answers", "case-sensitive", "ignore-spaces", "width"},
-    "essay": {"points", "lines"},
-    "short-text": {"points", "lines"},
+    "numeric": {"points", "answer", "tolerance", "answer-min", "answer-max", "input-width"},
+    "text-entry": {"points", "answer", "answers", "case-sensitive", "ignore-spaces", "input-width"},
+    "essay": {"points", "input-height"},
+    "short-text": {"points", "input-height"},
     "code": {"points"},
+}
+LEGACY_ATTRIBUTES = {
+    "min": "answer-min",
+    "max": "answer-max",
+    "width": "input-width",
+    "lines": "input-height",
 }
 
 
@@ -93,6 +99,16 @@ def positive_integer(attrs, key, default):
     if not re.fullmatch(r"[1-9][0-9]*", raw):
         raise ValueError(f"{key} must be a positive integer")
     return raw
+
+
+def normalize_attributes(kind, attrs):
+    attrs = attrs.copy()
+    for old, new in LEGACY_ATTRIBUTES.items():
+        if old in attrs and new in ALLOWED[kind]:
+            if new in attrs:
+                raise ValueError(f"use only one of {new} and {old}")
+            attrs[new] = attrs.pop(old)
+    return attrs
 
 
 def validate_attributes(kind, attrs):
@@ -165,11 +181,14 @@ def configure_choices(body, kind, attrs, response, decl, maximum):
 
 
 def numeric_limits(attrs):
+    # This helper can also be called directly with settings from older exams.
+    if "min" in attrs or "max" in attrs:
+        attrs = normalize_attributes("numeric", attrs)
     if "tolerance" in attrs and "answer" not in attrs:
         raise ValueError("tolerance requires an answer")
     if "answer" in attrs:
-        if "min" in attrs or "max" in attrs:
-            raise ValueError("use answer with optional tolerance, or use min and max")
+        if "answer-min" in attrs or "answer-max" in attrs:
+            raise ValueError("use answer with optional tolerance, or use answer-min and answer-max")
         answer = decimal_field(attrs, "answer")
         tolerance = decimal_field(attrs, "tolerance") if "tolerance" in attrs else Decimal(0)
         if tolerance < 0:
@@ -182,9 +201,9 @@ def numeric_limits(attrs):
         with localcontext() as ctx:
             ctx.prec = max(ctx.prec, highest - lowest + 2)
             return format(answer - tolerance, "f"), format(answer + tolerance, "f")
-    lower, upper = decimal_field(attrs, "min"), decimal_field(attrs, "max")
+    lower, upper = decimal_field(attrs, "answer-min"), decimal_field(attrs, "answer-max")
     if lower > upper:
-        raise ValueError("min exceeds max")
+        raise ValueError("answer-min exceeds answer-max")
     return format(lower, "f"), format(upper, "f")
 
 
@@ -218,7 +237,7 @@ def configure_text_entry(decl, attrs):
         add(match, "baseValue", baseType="string").text = answer
         add(match, "variable", identifier=decl.attrib["identifier"])
     condition = alternatives[0] if len(answers) == 1 else alternatives
-    width = positive_integer(attrs, "width", max(20, max(map(len, answers))))
+    width = positive_integer(attrs, "input-width", max(20, max(map(len, answers))))
     return width, condition
 
 
@@ -231,7 +250,7 @@ def manual_control(kind, response, attrs):
         settings.update({
             "autoExpand": "true",
             "usePlainText": str(plain).lower(),
-            "initialNumberOfLines": positive_integer(attrs, "lines", 3 if plain else 17),
+            "initialNumberOfLines": positive_integer(attrs, "input-height", 3 if plain else 17),
             native("showWordCount"): str(not plain).lower(),
         })
         if plain:
@@ -343,6 +362,7 @@ def space_prompt_blocks(body):
 def build_item(identifier: str, title: str, kind: str, attrs: dict[str, str],
                body: ET.Element, lang: str) -> bytes:
     maximum = maximum_points(kind, attrs)
+    attrs = normalize_attributes(kind, attrs)
     validate_attributes(kind, attrs)
     locale = lang.replace("-", "_").lower()
     item = ET.Element(qti("assessmentItem"), {
@@ -371,7 +391,7 @@ def build_item(identifier: str, title: str, kind: str, attrs: dict[str, str],
         decl = declaration(item, "responseDeclaration", response, base_type, cardinality=cardinality)
         if kind == "numeric":
             lower, upper = numeric_limits(attrs)
-            entry_width = positive_integer(attrs, "width", max(len(lower), len(upper)))
+            entry_width = positive_integer(attrs, "input-width", max(len(lower), len(upper)))
             values.update(lower=lower, upper=upper)
             add(add(decl, "correctResponse"), "value").text = lower
         elif kind == "text-entry":

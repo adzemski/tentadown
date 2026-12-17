@@ -266,7 +266,7 @@ Write one statement in square brackets followed by `{.confirm}` in its own parag
 #### Numeric answers
 
 ```markdown
-## Walking time {#walking .numeric points="2" answer="30" tolerance="0.1" width="5"}
+## Walking time {#walking .numeric points="2" answer="30" tolerance="0.1" input-width="5"}
 
 You walk 2 km along the river at a constant speed of 4 km/h.
 Use distance $d$ and speed $v$ to find the time in hours, then convert to minutes.
@@ -282,11 +282,11 @@ Put `{{answer}}` exactly once where students should enter the number. Give the m
 | --- | --- |
 | `answer="30"` | Exactly 30 |
 | `answer="30" tolerance="0.1"` | From 29.9 through 30.1, including both ends |
-| `min="29.9" max="30.2"` | From 29.9 through 30.2, including both ends |
+| `answer-min="29.9" answer-max="30.2"` | From 29.9 through 30.2, including both ends |
 
-`tolerance` is an absolute difference, zero by default. It must be zero or greater and requires `answer`. When using bounds, give both `min` and `max`, with the lower value first, and omit `answer` and `tolerance`. The two bounds can be equal.
+`tolerance` is an absolute difference, zero by default. It must be zero or greater and requires `answer`. When using bounds, give both `answer-min` and `answer-max`, with the lower value first, and omit `answer` and `tolerance`. The two bounds can be equal.
 
-Optional `width` gives the expected number of characters as a positive whole number. By default Tentadown uses the length of the longer of the two calculated bounds.
+Optional `input-width` sets the width of the answer field in characters. Use a positive whole number. By default Tentadown uses the length of the longer of the two calculated bounds. The width does not limit how many characters students can enter.
 
 #### Automatically graded text entry
 
@@ -303,7 +303,7 @@ Put `{{answer}}` exactly once. Give the maximum `points` and either `answer="kil
 | --- | --- | --- |
 | `case-sensitive` | `"false"` | Set to `"true"` to require matching capitalisation. |
 | `ignore-spaces` | `"false"` | Set to `"true"` to ignore spaces throughout the response and key. |
-| `width` | At least 20 characters, or the longest key if longer | A positive whole number for the expected field width. |
+| `input-width` | 20 characters or the length of the longest accepted answer, whichever is greater | Sets the width of the answer field in characters. Use a positive whole number. This does not limit the length of the response. |
 
 Each accepted answer must be a single line of 1 to 500 characters without tabs. Tentadown trims spaces around each key. Keys must be distinct under the chosen matching rules. The whole student response must match. In the example, both `Kilometres per hour` and `kilometers per hour` earn 2 points. The abbreviation `km/h` earns zero, as does `kilometres  per hour` with two spaces after the first word.
 
@@ -369,7 +369,7 @@ With unlimited selections and no deduction, selecting every option earns full po
 #### Short text
 
 ```markdown
-## Giving directions {#directions .short-text points="3" lines="5"}
+## Giving directions {#directions .short-text points="3" input-height="5"}
 
 ![Crossings on all four sides. Museum northwest, library northeast, station southwest, town hall southeast.](figures/city-map.png){.main width=600px}
 
@@ -381,14 +381,14 @@ the marked crossings. Name the building you pass on each route.
 Use one sentence per route.
 ```
 
-Give `points` for manual grading. The plain text box starts at three lines. Optional `lines` sets its initial height to a positive whole number. It expands as students type.
+Give `points` for manual grading. Optional `input-height` sets the initial height of the plain text box in lines. Use a positive whole number. The box starts at 3 lines by default and expands as students type.
 
 **For all three manually graded types**, the answer field follows the problem text by default. To place it earlier, use a single `{{answer}}` in its own paragraph, as above. Leave the grading key out of the student text.
 
 #### Essay
 
 ```markdown
-## A car-free street {#street .essay points="6" lines="20"}
+## A car-free street {#street .essay points="6" input-height="20"}
 
 The city is considering closing the street between the station and
 the museum to cars on Saturdays.
@@ -402,7 +402,7 @@ Should the city try the closure? Explain how it would affect each
 group and suggest one way to address a drawback of your proposal.
 ```
 
-Give `points` for manual grading. The editor includes formatting tools and a word count. Optional `lines` sets its initial height to a positive whole number, defaulting to 17. The editor expands as students type.
+Give `points` for manual grading. The editor includes formatting tools and a word count. Optional `input-height` sets the initial height of the editor in lines. Use a positive whole number. The editor starts at 17 lines by default and expands as students type.
 
 #### Code
 
@@ -594,7 +594,7 @@ Edit `exam.md` in your [text editor](#create-and-edit-text-files). If the questi
 - **Names.** Without `-o`, either `original.zip` or `original.qti.zip` produces `original.md` beside the ZIP. Import refuses to replace a text file or an existing folder it needs for attachments. If your original is named `original.qti.zip`, choose a different output name when exporting your edits.
 - **Supported exams.** Import expects a single language, one test part and the [question types](#question-types-at-a-glance) and scoring rules described above. Standalone question banks, other QTI versions and custom scoring rules are unsupported.
 - **Verification.** Before saving, Tentadown exports the text to a temporary ZIP and [compares it with the original](#compare-two-question-sets). If it cannot reproduce the question set, it stops and reports the problem.
-- **What changes.** Problems receive fresh identifiers such as `q1` and `q2`. A numeric tolerance becomes inclusive `min` and `max` bounds. The text may look different even when the question set matches. Author-only notes are absent from the ZIP.
+- **What changes.** Problems receive fresh identifiers such as `q1` and `q2`. A numeric tolerance becomes inclusive `answer-min` and `answer-max` bounds. The text may look different even when the question set matches. Author-only notes are absent from the ZIP.
 
 ### Compare two question sets
 

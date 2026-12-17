@@ -103,7 +103,12 @@ Write a Python function.
                 original = self.directory / archive
                 self.cli("export", self.source, "-o", original)
                 self.cli("import", original)
-                self.assertEqual(self.rebuild(original, self.directory / output), Decimal("23.25"))
+                imported = self.directory / output
+                markdown = imported.read_text(encoding="utf-8")
+                for setting in ('answer-min="3.95"', 'answer-max="4.05"', 'input-width="8"',
+                                'input-width="30"', 'input-height="6"', 'input-height="20"'):
+                    self.assertIn(setting, markdown)
+                self.assertEqual(self.rebuild(original, imported), Decimal("23.25"))
 
     def test_prompt_formatting_pictures_and_resources(self):
         figure = self.directory / "plot.png"

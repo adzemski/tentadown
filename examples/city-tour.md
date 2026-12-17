@@ -31,7 +31,7 @@ North is at the top. Which building is directly north of the railway station?
 - [x] The museum
 - [ ] The town hall
 
-## Giving directions {#directions .short-text points="3" lines="5"}
+## Giving directions {#directions .short-text points="3" input-height="5"}
 
 ![Crossings on all four sides. Museum northwest, library northeast, station southwest, town hall southeast.](figures/city-map.png){.main width=600px}
 
@@ -49,7 +49,7 @@ The other goes east past the town hall, then north to the library.
 
 # Getting around
 
-## Walking time {#walking .numeric points="2" answer="30" tolerance="0.1" width="5"}
+## Walking time {#walking .numeric points="2" answer="30" tolerance="0.1" input-width="5"}
 
 You walk 2 km along the river at a constant speed of 4 km/h.
 Use distance $d$ and speed $v$ to find the time in hours, then convert to minutes.
@@ -76,7 +76,7 @@ Which journeys take exactly 30 minutes at a constant speed?
 - [ ] Cycling 6 km at 15 km/h
 - [x] Driving 25 km at 50 km/h
 
-## A car-free street {#street .essay points="6" lines="20"}
+## A car-free street {#street .essay points="6" input-height="20"}
 
 The city is considering closing the street between the station and
 the museum to cars on Saturdays.

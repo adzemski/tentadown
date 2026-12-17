@@ -25,7 +25,7 @@ def entry_settings(kind, root, attrs):
         if lower == upper:
             attrs["answer"] = lower
         else:
-            attrs.update(min=lower, max=upper)
+            attrs.update({"answer-min": lower, "answer-max": upper})
         return
 
     # correctResponse lists only the first accepted text answer.
@@ -107,13 +107,13 @@ def read_item(root):
     if control.tag == qti("textEntryInteraction"):
         kind = "numeric" if control.get(native("type")) == "numeric" else "text-entry"
         entry_settings(kind, root, attrs)
-        attrs["width"] = control.attrib["expectedLength"]
+        attrs["input-width"] = control.attrib["expectedLength"]
     elif control.tag == qti("extendedTextInteraction"):
         if control.get(native("variant")) == "code":
             kind = "code"
         else:
             kind = "short-text" if control.get("usePlainText") == "true" else "essay"
-            attrs["lines"] = control.attrib["initialNumberOfLines"]
+            attrs["input-height"] = control.attrib["initialNumberOfLines"]
     elif control.tag == qti("choiceInteraction"):
         kind, keys = choice_settings(control, decl, attrs)
     else:
