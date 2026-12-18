@@ -8,7 +8,7 @@ Write an exam in a plain text file, check the points and turn it into a ZIP you 
 
 ### Create a practice exam
 
-After [installing Tentadown](#one-time-setup), make an empty folder for practice. [Open a terminal in that folder](#open-a-terminal-in-any-folder), type the following command and press **Enter**.
+After [installing Tentadown](#one-time-setup), make an empty folder for practice. In a terminal, run [`tentadown cd`](#cd) and select that folder. Copy the command it prints, paste it into the same terminal and press **Enter**. Then run the command below.
 
 ```sh
 tentadown example
@@ -98,7 +98,7 @@ For your own exam, [start a new exam folder](#starting-a-new-exam) and open the 
 
 ## Starting a new exam
 
-After [installation](#one-time-setup), [open a terminal](#open-a-terminal-in-any-folder) in your course folder. Choose a name for the exam folder, for example `midterm`. For a clean start, run the command below. To include [examples for inline completions](#getting-better-inline-completions), add `--with-examples` when you create the folder.
+After [installation](#one-time-setup), [open a terminal](#open-a-terminal-in-any-folder) in your course folder or use [`tentadown cd`](#cd) to switch to it. Choose a name for the exam folder, for example `midterm`. For a clean start, run the command below. To include [examples for inline completions](#getting-better-inline-completions), add `--with-examples` when you create the folder.
 
 ```sh
 tentadown init midterm
@@ -116,7 +116,7 @@ If you're already in the folder where you want to write, run `tentadown init` in
 1. Open `exam.md` in a [text editor](#create-and-edit-text-files). Change the title, language and instructions. Leave `format: tentadown` in place to identify the file.
 2. Leave a blank line after the instructions and add your first problem. Try a [numeric question](#numeric-answers) or choose another [question type](#question-types-at-a-glance). For an example in the terminal, run `tentadown guide numeric`.
 3. Set `total-points` to the intended maximum for the exam. Save the file.
-4. Open a terminal **inside the new exam folder** and run the following commands.
+4. Switch to the new exam folder with `cd midterm` or [`tentadown cd`](#cd). If you created the exam in the current folder, stay there. Run the following commands.
 
 ```sh
 tentadown questions exam.md
@@ -604,10 +604,11 @@ You should see the Python and Pandoc versions followed by **Tentadown is ready.*
 
 ## Command reference
 
-[Open a terminal](#open-a-terminal-in-any-folder) in your exam folder. You can also use paths such as `"Course A/exam.md"`. Put quotation marks around names with spaces. Run `tentadown --help` for the command list or add `--help` to any command, for example `tentadown export --help`.
+[Open a terminal](#open-a-terminal-in-any-folder) in your exam folder or use [`tentadown cd`](#cd) to switch to it. You can also use paths such as `"Course A/exam.md"`. Put quotation marks around names with spaces. Run `tentadown --help` for the command list or add `--help` to any command, for example `tentadown export --help`.
 
 | Command | Use it to |
 | --- | --- |
+| [`tentadown cd`](#cd) | Pick a folder and get the command to switch to it. |
 | [`tentadown doctor`](#doctor) | Check the installation. |
 | [`tentadown init midterm`](#init) | Start a new exam folder. |
 | [`tentadown guide`](#guide) | Read the Markdown reference offline. |
@@ -625,13 +626,25 @@ For `export` and `import`, you can omit the input filename. Tentadown looks in t
 
 **Both commands ask separately before replacing an existing output file**, even when you specify the input or use `-o`. At each prompt, type `y` or `yes` and press **Enter** to continue. Press **Enter** alone to cancel.
 
+### Cd
+
+After installing Tentadown, you can choose a folder without typing its path.
+
+1. In Terminal or Windows PowerShell, run `tentadown cd`.
+2. Choose the folder in the dialog. For an existing exam, select the folder containing your Markdown file.
+3. Copy the entire command Tentadown prints, including any quotation marks. Paste it into the same terminal and press **Enter**. This is the step that changes the folder.
+
+For example, on a Mac you might see `cd '/Users/alex/Course A'`. In Windows PowerShell you might see `Set-Location -LiteralPath 'C:\Users\Alex\Course A'`. Use the line printed on your computer. Run `ls` to check which files are there.
+
+Cancelling the dialog leaves you where you started. If the dialog is unavailable, [open a terminal directly in the folder](#open-a-terminal-in-any-folder).
+
 ### Doctor
 
 ```sh
 tentadown doctor
 ```
 
-Shows the Python version and location, checks for Pandoc 3 and reports whether the installation is ready. You can use `init`, `guide`, `install-skill`, `example` and `compare` without Pandoc.
+Shows the Python version and location, checks for Pandoc 3 and reports whether the installation is ready. You can use `cd`, `init`, `guide`, `install-skill`, `example` and `compare` without Pandoc.
 
 ### Init
 

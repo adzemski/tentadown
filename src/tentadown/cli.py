@@ -9,6 +9,7 @@ from zipfile import BadZipFile
 
 from .compare import compare_files
 from .exporter import export_exam
+from .folder_picker import choose_folder, folder_command
 from .guide import add_guide_command
 from .importer import import_exam, is_question_set, markdown_path
 from .initialize import add_examples_option, add_init_command
@@ -48,6 +49,16 @@ def write_example(args):
     except FileExistsError as exc:
         raise ValueError(f"{output} already exists. Choose a new path with -o") from exc
     print(f"Created {output}")
+    return 0
+
+
+def select_folder(_args):
+    folder = choose_folder()
+    if folder is None:
+        raise ValueError("Cancelled")
+    terminal = "PowerShell" if sys.platform == "win32" else "this terminal"
+    print(f"Copy the next line, paste it into {terminal} and press Enter.", file=sys.stderr)
+    print(folder_command(folder))
     return 0
 
 
@@ -163,6 +174,10 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="tentadown", description=__doc__,
                                      epilog="Run 'tentadown guide' for the Markdown format and examples.")
     commands = parser.add_subparsers(dest="command", required=True)
+    cd_help = "Choose a folder in a dialog and print the command to paste into this terminal"
+    cd = commands.add_parser("cd", help=cd_help, description=cd_help)
+    cd.set_defaults(handler=select_folder)
+
     add_init_command(commands)
     add_guide_command(commands)
 
