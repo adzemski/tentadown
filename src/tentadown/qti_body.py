@@ -74,8 +74,8 @@ def merge_bodies(bodies, kind):
     main = body[0]
     before, controls, after = {}, {}, {}
     for code, variant in bodies.items():
-        if ET.tostring(variant[0]) != ET.tostring(main):
-            raise ValueError("use the same main illustration in every translation")
+        if variant[0] is not main and ET.tostring(variant[0]) != ET.tostring(main):
+            raise ValueError("expected one shared main illustration across languages")
         blocks = variant[1:]
         if kind in ("document", *INLINE_ENTRIES):
             before[code] = blocks
@@ -117,7 +117,7 @@ def localize_control(control, code, default):
 
 
 def split_bodies(body, exam_langs):
-    """Return one prompt per language, preserving the item's own default and order."""
+    """Keep the shared illustration separate from the ordered translations."""
     wrapper = body.find(qti("div") + "[@data-supportedlanguages]")
     if wrapper is not None:
         body = wrapper
@@ -132,13 +132,15 @@ def split_bodies(body, exam_langs):
     if default != locale(langs[0]) or not set(langs) <= set(exam_langs):
         raise ValueError(f"inconsistent item languages {supported!r} with default {default!r}")
     if len(langs) == 1:
-        return {langs[0]: body}
+        return None, {langs[0]: body}
 
+    main = None
     variants = {lang: ET.Element(qti("itemBody")) for lang in langs}
     for block in body:
         if block.tag == qti("div") and block.get("class") == "question-main-illustration":
-            for variant in variants.values():
-                variant.append(block)
+            if main is not None or block.get("lang"):
+                raise ValueError("expected one shared main illustration across languages")
+            main = block
         elif block.tag in (qti("choiceInteraction"), qti("extendedTextInteraction")):
             for lang, variant in variants.items():
                 control = deepcopy(block)
@@ -154,4 +156,4 @@ def split_bodies(body, exam_langs):
                 and variant[-1].tag == qti("p") and not len(variant[-1])
                 and not (variant[-1].text or "").strip()):
             variant.remove(variant[-1])
-    return variants
+    return main, variants

@@ -34,6 +34,8 @@ A train covers 120 km in 2 hours. Its average speed is {{answer}} km/h.
 
 - Write math as `$v = d/t$` or put `$$v = d/t$$` in its own paragraph.
   Use `![Distance over time](figures/trip.png)` for a picture.
+  Put a shared `{.main}` picture once before the language blocks. Inside
+  the blocks, use inline pictures without `.main`.
 - Use `tentadown questions exam.md` and `tentadown check exam.md` to count
   points. `tentadown export exam.md` checks syntax and referenced files.
   Import and export ask before using a suggested input or replacing a file.

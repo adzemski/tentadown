@@ -30,7 +30,9 @@ The mean is {{answer}}.
 ## Median {#median .multiple-choice points="2" shuffle="true"}
 
 ::: {lang="sv-SE" instruction="Välj ett alternativ:"}
-Vilket tal är medianen?
+![Svenska flaggan och tre röda båthus med numren 2, 4 och 9](figures/median-sv.png){width=600px}
+
+Vilket av de tre talen på bilden är medianen?
 
 - [ ] Det minsta talet
 - [x] Det mittersta talet
@@ -38,7 +40,9 @@ Vilket tal är medianen?
 :::
 
 ::: {lang="en-US" instruction="Select one alternative:"}
-Which number is the median?
+![Three sailboats numbered 2, 4 and 9 with the English flag flying above them](figures/median-en.png){width=600px}
+
+Which of the three numbers in the picture is the median?
 
 - [ ] The smallest number
 - [x] The middle number

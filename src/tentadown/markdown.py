@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import struct
 import subprocess
+from typing import Optional
 import xml.etree.ElementTree as ET
 
 from .qti_body import BINARY_LABELS, CHOICE_KINDS, languages, qti as q
@@ -51,6 +52,7 @@ class Item:
     attrs: dict
     blocks: list = field(default_factory=list)
     translations: dict = field(default_factory=dict)
+    shared_main: Optional[list] = None
 
 
 @dataclass
@@ -126,6 +128,24 @@ def prepare_choice_options(item, blocks):
     return [correct for correct, _ in options]
 
 
+def is_main_image(node):
+    return node.get("t") == "Image" and "main" in node["c"][0][1]
+
+
+def is_main_paragraph(block):
+    return (block["t"] in ("Para", "Plain") and len(block["c"]) == 1
+            and is_main_image(block["c"][0]))
+
+
+def contains_main_image(node):
+    # Pandoc can also put images inside lists, table cells and formatted text.
+    if isinstance(node, list):
+        return any(contains_main_image(child) for child in node)
+    if isinstance(node, dict):
+        return is_main_image(node) or contains_main_image(node.get("c"))
+    return False
+
+
 def read_translations(item, langs):
     if len(langs) == 1:
         if any(block["t"] == "Div" for block in item.blocks):
@@ -136,6 +156,11 @@ def read_translations(item, langs):
     allowed = binary | {"instruction"}
     translations = {}
     for block in item.blocks:
+        if is_main_paragraph(block):
+            if item.shared_main is not None or translations:
+                raise ValueError("place one shared {.main} picture before the language blocks")
+            item.shared_main = block["c"][0]["c"]
+            continue
         if block["t"] != "Div":
             raise ValueError('put each translation inside ::: {lang="..."} and :::')
         (identifier, classes, pairs), content = block["c"]
@@ -150,6 +175,10 @@ def read_translations(item, langs):
             raise ValueError(f"duplicate translation for {lang}")
         if not content:
             raise ValueError(f"empty translation for {lang}")
+        if contains_main_image(content):
+            raise ValueError(f"{lang}: {{.main}} is not allowed inside a language block. "
+                             "Move the picture before the first language block to share it, "
+                             "or remove .main for an inline picture.")
         if attrs.keys() - allowed or any(not value.strip() for value in attrs.values()):
             raise ValueError(f"{lang}: unexpected or empty translation setting")
         labels = {attrs[key] for key in binary if key in attrs}
@@ -266,10 +295,17 @@ def add_text(parent, value):
 
 
 class Prompt:
-    def __init__(self, add_asset):
-        self.body = ET.Element(q("itemBody"))
-        self.main = ET.SubElement(self.body, q("div"), {"class": "question-main-illustration"})
+    def __init__(self, add_asset, shared_main=None):
+        self.main = ET.Element(q("div"), {"class": "question-main-illustration"})
         self.add_asset = add_asset
+        if shared_main is not None:
+            self.image(self.main, shared_main, main=True)
+
+    def render(self, blocks):
+        body = ET.Element(q("itemBody"))
+        body.append(self.main)
+        self.blocks(body, blocks)
+        return body
 
     def image(self, parent, value, main=False):
         (id_, classes, pairs), alt, (source, title) = value
@@ -349,8 +385,7 @@ class Prompt:
         for block in blocks:
             kind, value = block["t"], block["c"]
             if kind in ("Para", "Plain"):
-                if (len(value) == 1 and value[0]["t"] == "Image"
-                        and "main" in value[0]["c"][0][1]):
+                if is_main_paragraph(block):
                     self.image(self.main, value[0]["c"], main=True)
                 else:
                     dest = ET.SubElement(parent, q("p")) if kind == "Para" else parent

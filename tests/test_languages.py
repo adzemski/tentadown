@@ -92,6 +92,7 @@ class LanguagesTest(unittest.TestCase):
         self.assertIn("- [x] Vit", text)
 
     def test_mixed_languages_and_text_keys(self):
+        (self.directory / "map.png").write_bytes(PNG)
         numeric, essay, words = self.export(HEADER.replace("---\n#", "total-points: 12\n---\n#") + """
 ## Distance {#d .numeric lang="en-US" scoring="per-field" points="1" answer-min="6" answer-max="9"}
 
@@ -100,6 +101,8 @@ The distance is {{answer}} km.
 ## Explain {#e .essay lang="sv-SE" points="10" prompt="Skriv här."}
 
 Förklara ditt svar.
+
+![Karta](map.png){.main}
 
 ## Words {#w .text-entry lang="en-US,sv-SE" points="1" answers="two words|två ord" ignore-spaces="true"}
 
@@ -116,6 +119,7 @@ Type {{answer}} here.
             self.assertEqual(body.get(INSPERA + "supportedLanguages"), expected)
             self.assertEqual(body.get(INSPERA + "defaultLanguage"), expected.split(",")[0])
         self.assertEqual(essay.findtext(".//" + QTI + "prompt"), "Skriv här.")
+        self.assertEqual(essay.find(QTI + "itemBody")[0][0].get("alt"), "Karta")
         for value, score in ((None, 0), (5, 0), (6, 1), (9, 1), (10, 0)):
             self.assertEqual(score_response(numeric, value)[0], score)
         fields = list(words.iter(QTI + "textEntryInteraction"))
@@ -133,7 +137,7 @@ Type {{answer}} here.
     def test_three_languages_all_types_and_assets(self):
         sections = []
         for i, (kind, content) in enumerate((
-            ("document", "![Map](map.png){.main}\n\n**Map**"),
+            ("document", "**Map**"),
             ("acknowledgement", "[Read the rules.]{.confirm}"),
             ('numeric points="2" answer="3"', "![Map](map.png)\n\n$x$ = {{answer}}"),
             ('text-entry points="1" answer="a"', "Text {{answer}}."),
@@ -146,6 +150,8 @@ Type {{answer}} here.
             ('essay points="1"', "Discuss."),
         )):
             sections.append(f"## Question {i} {{#q{i} .{kind}}}")
+            if kind == "document":
+                sections.append("![Map](map.png){.main width=600px}")
             for lang in ("sv-SE", "en-US", "de-DE"):
                 sections.append(f'::: {{lang="{lang}"}}\n{lang}\n\n{content}\n:::')
         source = HEADER.replace("en-US]", "en-US, de-DE]") + "\n\n".join(sections)
@@ -161,8 +167,44 @@ Type {{answer}} here.
             test = ET.fromstring(archive.read("assessment.xml"))
             self.assertEqual(test.get(f"{{{TEST_EXT}}}supportedLanguages"), "sv_se,en_us,de_de")
         text = self.round_trip()
+        self.assertEqual(text.count(".main"), 1)
+        self.assertLess(text.index("{.main width=600px}"), text.index("::: {lang="))
         self.assertEqual(text.count('::: {lang="de-DE"'), 10)
         self.assertIn("total-points: 12", text)
+
+    def test_shared_main_and_localized_inline_pictures(self):
+        (self.directory / "map.png").write_bytes(PNG)
+        (self.directory / "sv.png").write_bytes(PNG + b"sv")
+        (self.directory / "en.png").write_bytes(PNG + b"en")
+        source = CHOICE.replace(":::", "![Map](map.png){.main}\n\n:::", 1)
+        source = source.replace("What colour", "![Snow](en.png)\n\nWhat colour")
+        source = source.replace("Vilken färg", "![Snö](sv.png)\n\nVilken färg")
+        item, = self.export(HEADER + source)
+        body = item.find(QTI + "itemBody")
+        main, = body.findall(QTI + "div[@class='question-main-illustration']")
+        self.assertIsNone(main.get("lang"))
+        self.assertEqual(self.members[main[0].get("src")], PNG)
+        pictures = [(p.get("lang"), img.get("alt"), self.members[img.get("src")])
+                    for p in body.findall(QTI + "p") for img in p.findall(QTI + "img")]
+        self.assertEqual(pictures, [("en_us", "Snow", PNG + b"en"), (None, "Snö", PNG + b"sv")])
+        self.assertEqual(self.round_trip().count(".main"), 1)
+
+    def test_reject_main_pictures_inside_language_blocks(self):
+        picture = "![Snow](snow.png){.main}"
+        english = CHOICE.replace("What colour", picture + "\n\nWhat colour")
+        for source in (english, english.replace("Vilken färg", picture + "\n\nVilken färg"),
+                       CHOICE.replace("What colour", "- " + picture + "\n\nWhat colour"),
+                       CHOICE.replace("White", "White " + picture)):
+            with self.subTest(source=source), self.assertRaisesRegex(ValueError, r"colour: en-US: .*\.main"):
+                self.source.write_text(HEADER + source, encoding="utf-8")
+                read_exam(self.source)
+
+    def test_reject_duplicate_or_misplaced_shared_main_picture(self):
+        picture = "![Snow](snow.png){.main}\n\n"
+        for source in (CHOICE.replace(":::", picture * 2 + ":::", 1), CHOICE + "\n" + picture):
+            with self.subTest(source=source), self.assertRaisesRegex(ValueError, r"colour: .*\.main.*before"):
+                self.source.write_text(HEADER + source, encoding="utf-8")
+                read_exam(self.source)
 
     def test_reject_incomplete_or_conflicting_translations(self):
         for source, problem in (

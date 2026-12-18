@@ -131,10 +131,9 @@ def export_exam(source: Path, output: Path, *, read_asset=None, overwrite=False)
             href = item_id + ".xml"
             try:
                 bodies, labels = {}, {}
+                prompt = Prompt(assets.add, item.shared_main)
                 for code, translation in item.translations.items():
-                    prompt = Prompt(assets.add)
-                    prompt.blocks(prompt.body, translation.blocks)
-                    bodies[locale(code)] = prompt.body
+                    bodies[locale(code)] = prompt.render(translation.blocks)
                     labels[locale(code)] = translation.labels
                 xml = build_translated_item(item_id, item.title, item.kind, item.attrs, bodies, labels)
             except (ValueError, InvalidOperation, OSError) as exc:

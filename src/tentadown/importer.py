@@ -175,7 +175,7 @@ def to_markdown(package, assets, *, with_examples=False):
             item = package.xml(path)
             title = item.attrib["title"]
             try:
-                variants = split_bodies(required(item, "itemBody"), langs)
+                main, variants = split_bodies(required(item, "itemBody"), langs)
                 kind, attrs, keys = read_item(item, next(iter(variants.values())))
                 instructions = {lang: take_instruction(kind, body) for lang, body in variants.items()}
                 if len(variants) == 1:
@@ -187,6 +187,8 @@ def to_markdown(package, assets, *, with_examples=False):
                 scores.append({"points": maximum_points(kind, attrs)})
                 blocks.append(heading(title, f"q{len(scores)}", kind, attrs))
                 prompt = PromptWriter(kind, keys, lambda href: assets.add(path, href))
+                if main is not None:
+                    blocks.append(prompt.block(main))
                 blocks.append(translated_prompt(prompt, variants, instructions))
             except (ValueError, KeyError, InvalidOperation) as exc:
                 raise ValueError(f"{title} ({path}): {exc}") from exc
