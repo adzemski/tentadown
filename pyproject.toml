@@ -20,9 +20,6 @@ python-preference = "only-managed"
 source-include = [
     ".python-version",
     "uv.lock",
-    "DEVELOPMENT.md",
+    "docs/DEVELOPMENT.md",
     "tests/*.py",
-    "export_exam.py",
-    "compare_exam.py",
-    "exam_points.py",
 ]

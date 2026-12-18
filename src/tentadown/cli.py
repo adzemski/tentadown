@@ -163,13 +163,6 @@ def run(parser, argv=None):
         return 2 if args.command in ("questions", "check") else 1
 
 
-def points_main():
-    """Keep the original exam_points.py launcher limited to the two reporting commands."""
-    parser = argparse.ArgumentParser(description="Report and check maximum points.")
-    add_points_commands(parser.add_subparsers(dest="command", required=True))
-    return run(parser)
-
-
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="tentadown", description=__doc__,
                                      epilog="Run 'tentadown guide' for the Markdown format and examples.")

@@ -986,4 +986,4 @@ If you installed an [agent skill](#install-or-update-a-skill), update or remove 
 
 ---
 
-For contributors, see the [development notes](DEVELOPMENT.md).
+For contributors, see the [development notes](docs/DEVELOPMENT.md).

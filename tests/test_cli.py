@@ -1,4 +1,4 @@
-"""Check installation diagnostics, the example exam and the script entry points."""
+"""Check installation diagnostics, the example exam and commands outside the checkout."""
 import json
 import os
 from pathlib import Path
@@ -92,7 +92,7 @@ class InstallationTest(unittest.TestCase):
         self.assertIn("Install Pandoc 3", result.stderr)
         self.assertNotIn("Traceback", result.stderr)
 
-    def test_launchers_from_another_directory(self):
+    def test_commands_from_another_directory(self):
         with tempfile.TemporaryDirectory() as work:
             source = Path(work) / "input.md"
             source.write_text(
@@ -101,21 +101,22 @@ class InstallationTest(unittest.TestCase):
                 encoding="utf-8",
             )
 
-            def launch(script, *args):
+            def invoke(*args):
                 result = subprocess.run(
-                    [sys.executable, str(ROOT / script), *args],
+                    [sys.executable, "-m", "tentadown", *args],
                     cwd=work, capture_output=True, encoding="utf-8",
+                    env=dict(os.environ, PYTHONPATH=str(ROOT / "src")),
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
                 return result.stdout
 
-            report = launch("exam_points.py", "check", source.name)
+            report = invoke("check", source.name)
             self.assertEqual(json.loads(report)["status"], "match")
-            rows = launch("exam_points.py", "questions", source.name)
+            rows = invoke("questions", source.name)
             self.assertEqual(json.loads(rows)[0]["title"], "Fråga")
-            launch("export_exam.py", source.name, "-o", "script.zip")
+            invoke("export", source.name, "-o", "relative.zip")
             result = run_cli("export", source)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual((Path(work) / "script.zip").read_bytes(),
+            self.assertEqual((Path(work) / "relative.zip").read_bytes(),
                              source.with_suffix(".qti.zip").read_bytes())
-            self.assertIn("Matched", launch("compare_exam.py", "script.zip", "input.qti.zip"))
+            self.assertIn("Matched", invoke("compare", "relative.zip", "input.qti.zip"))
