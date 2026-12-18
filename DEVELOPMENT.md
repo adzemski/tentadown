@@ -73,6 +73,15 @@ The [uv build backend](https://docs.astral.sh/uv/concepts/build-backend/) writes
 
 `tentadown guide` reads the Markdown and validation sections of the README. A checkout uses the local file and an installed wheel uses the copy in the package description. When renaming headings or moving shared grading rules, check the topic selections in `guide.py`. Test the built wheel outside the checkout with `tentadown guide`, `tentadown guide numeric` and both variants of `tentadown init`. For installer tests, use a temporary home directory so the test cannot change your personal skills.
 
+### Check the folder picker
+
+On Windows, macOS and Linux, `tentadown cd` uses `tkinter.filedialog.askdirectory`. Only the command printed for the shell differs. The automated tests simulate the dialog, so check the window on each desktop when changing the picker.
+
+1. Run `uv run --locked tentadown cd` in PowerShell on Windows or a terminal on macOS or Linux. The picker should open in front of the terminal with focus.
+2. Drag the picker by its title bar before clicking anything else. It should stay open.
+3. Choose a folder with spaces and an apostrophe in its name. Paste the printed command, press **Enter** and run `pwd` to verify the path.
+4. Run the picker again and click **Cancel**. Check that Tentadown prints no command and the working folder stays the same.
+
 ### Compare with a native export
 
 For an independent check, export a question set from Inspera and import it into a fresh Markdown file. Keep them outside version control. To check a deliberate title change, supply the title from the Markdown file in `--expected-title`. Otherwise omit that option.

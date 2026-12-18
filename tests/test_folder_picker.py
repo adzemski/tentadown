@@ -1,7 +1,6 @@
-"""Exercise the platform pickers without opening a desktop dialog."""
+"""Exercise the shared folder picker without requiring a graphical desktop."""
 import os
 from pathlib import Path
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -18,58 +17,40 @@ class FolderPickerTest(unittest.TestCase):
         self.folder = Path(work.name) / name
         self.folder.mkdir()
 
-    @patch.dict(os.environ, DISPLAY=":0")
-    @patch("tentadown.folder_picker.subprocess.run")
-    def test_native_selection_and_cancel(self, run):
-        for system, tool in (("darwin", "osascript"), ("win32", "powershell.exe"),
-                             ("linux", "zenity"), ("linux", "kdialog")):
-            with self.subTest(tool=tool), patch.object(sys, "platform", system), \
-                    patch("shutil.which", side_effect=lambda name: name == tool):
-                run.return_value = subprocess.CompletedProcess([], 0, str(self.folder) + "\n")
-                self.assertEqual(choose_folder(), self.folder)
-                self.assertTrue(run.call_args.args[0][0].endswith(tool))
-                run.return_value = subprocess.CompletedProcess([], int(system == "linux"), "")
+        tk = Mock(TclError=RuntimeError)
+        self.askdirectory = tk.filedialog.askdirectory
+        modules = patch.dict(sys.modules, tkinter=tk)
+        modules.start()
+        self.addCleanup(modules.stop)
+
+    def test_select_existing_directory(self):
+        self.askdirectory.return_value = str(self.folder)
+        self.assertEqual(choose_folder(), self.folder)
+        self.askdirectory.assert_called_once_with(title="Choose a folder for Tentadown", mustexist=True)
+
+    def test_cancel(self):
+        for result in ("", (), None):
+            with self.subTest(result=result):
+                self.askdirectory.return_value = result
                 self.assertIsNone(choose_folder())
 
-    @patch.object(sys, "platform", "linux")
-    @patch.dict(os.environ, WAYLAND_DISPLAY="wayland-0")
-    @patch("shutil.which", return_value=None)
-    def test_tk_fallback(self, which):
-        tk = Mock()
-        with patch.dict(sys.modules, tkinter=tk):
-            tk.filedialog.askdirectory.return_value = str(self.folder)
-            self.assertEqual(choose_folder(), self.folder)
-            tk.filedialog.askdirectory.return_value = ""
-            self.assertIsNone(choose_folder())
-        with patch.dict(sys.modules, tkinter=None), self.assertRaisesRegex(ValueError, "Zenity"):
+    def test_missing_tkinter(self):
+        with patch.dict(sys.modules, tkinter=None), self.assertRaisesRegex(ValueError, "Tkinter.*Open a terminal"):
             choose_folder()
 
-    @patch.object(sys, "platform", "linux")
-    @patch.dict(os.environ, DISPLAY="", WAYLAND_DISPLAY="")
-    def test_headless(self):
-        with self.assertRaisesRegex(ValueError, "graphical desktop"):
+    def test_no_display(self):
+        self.askdirectory.side_effect = RuntimeError("no display")
+        with self.assertRaisesRegex(ValueError, "dialog.*Open a terminal"):
             choose_folder()
 
-    @patch.object(sys, "platform", "darwin")
-    @patch("tentadown.folder_picker.subprocess.run")
-    def test_dialog_failure(self, run):
-        run.return_value = subprocess.CompletedProcess([], 1, "")
-        with self.assertRaisesRegex(ValueError, "dialog"):
-            choose_folder()
-        run.side_effect = FileNotFoundError("missing")
-        with self.assertRaisesRegex(ValueError, "dialog"):
-            choose_folder()
-
-    @patch.object(sys, "platform", "darwin")
-    @patch("tentadown.folder_picker.subprocess.run")
-    def test_invalid_selection(self, run):
+    def test_invalid_selection(self):
         exam = self.folder / "exam.md"
         exam.touch()
         for path in (exam, self.folder / "missing", "."):
-            with self.subTest(path=path), self.assertRaises(ValueError):
-                run.return_value = subprocess.CompletedProcess([], 0, str(path) + "\n")
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, "Cannot access"):
+                self.askdirectory.return_value = str(path)
                 choose_folder()
         for char in ("\n", "\t", "\x1b", "\u2028"):
             with self.subTest(char=char), self.assertRaisesRegex(ValueError, "control characters"):
-                run.return_value = subprocess.CompletedProcess([], 0, str(self.folder) + char + "\n")
+                self.askdirectory.return_value = str(self.folder) + char
                 choose_folder()

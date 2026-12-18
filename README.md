@@ -663,9 +663,9 @@ After installing Tentadown, you can choose a folder without typing its path.
 2. Choose the folder in the dialog. For an existing exam, select the folder containing your Markdown file.
 3. Copy the entire command Tentadown prints, including any quotation marks. Paste it into the same terminal and press **Enter**. This is the step that changes the folder.
 
-For example, on a Mac you might see `cd '/Users/alex/Course A'`. In Windows PowerShell you might see `Set-Location -LiteralPath 'C:\Users\Alex\Course A'`. Use the line printed on your computer. Run `ls` to check which files are there.
+On macOS and Linux, the command starts with `cd`, for example `cd '/Users/alex/Course A'` on a Mac. In Windows PowerShell you might see `Set-Location -LiteralPath 'C:\Users\Alex\Course A'`. Use the line printed on your computer. Run `ls` to check which files are there.
 
-Cancelling the dialog leaves you where you started. If the dialog is unavailable, [open a terminal directly in the folder](#open-a-terminal-in-any-folder).
+Cancelling the dialog leaves you where you started. If your Python installation lacks Tkinter or the dialog cannot open, [open a terminal directly in the folder](#open-a-terminal-in-any-folder). All other Tentadown commands work without Tkinter.
 
 ### Doctor
 
