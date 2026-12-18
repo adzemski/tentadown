@@ -331,7 +331,9 @@ Which number is largest?
 
 ### Multiple languages
 
-Write one heading per question. List the languages in the exam header, with the default first. Under each question, put each version between a line such as `::: {lang="sv-SE"}` and a line containing only `:::`. You supply the translations. Tentadown counts the question once.
+For an existing exam, edit the `lang` line in the header or add it if it’s missing. Use `lang: [sv-SE, en-US]` for Swedish and English, with the default language first. For a new exam, [`tentadown init midterm --lang sv-SE en-US`](#init) sets this up for you.
+
+Keep one heading per question. Wrap the existing text in a block for its language, then add a block for each translation. Tentadown counts the question once.
 
 ```markdown
 ---
