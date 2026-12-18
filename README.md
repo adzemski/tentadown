@@ -177,7 +177,7 @@ tentadown export exam.md -o revised.qti.zip
 
 ### Working with an AI agent
 
-After running `tentadown init` or `tentadown import`, open the folder containing the Markdown exam in your assistant. Agents that read `AGENTS.md` can see how to write and check a Tentadown exam even without a skill installed. Try asking for help entering a question.
+After running `tentadown init` or `tentadown import`, open the exam folder in your AI assistant. Your agent automatically reads `AGENTS.md`, which explains how to write and check a Tentadown exam. You can ask for help right away.
 
 > Add this question to exam.md as a two-point numeric problem. Include the graph in figures/trip.png and put the answer box before the unit.
 
@@ -185,9 +185,9 @@ You can also ask for a review in chat.
 
 > Review my exam. Can students answer every question with the information provided? Check the wording, points and answer keys, including the rounding allowances.
 
-If your assistant misses the instructions, ask it to read `AGENTS.md` and run `tentadown guide`. For an assistant without terminal access, you can paste the output of a [guide topic](#guide) into the conversation.
+**Optional one-time setup.** The Tentadown skill helps your agent write and review exams across projects. During a review, it guides your agent to check for unclear wording, missing information, incorrect point totals and errors in answer keys or rounding allowances. It also helps with Markdown syntax and adding sample answers or suggested grading matrices to [author-only notes](#author-only-notes).
 
-**Optional one-time setup.** A skill gives an agent guidance across projects. It can help with Markdown syntax, check answers and add sample answers or suggested grading matrices to [author-only notes](#author-only-notes). Run the command for your agent from any folder.
+Run the command for your agent from any folder.
 
 | Agent | Command |
 | --- | --- |
@@ -815,6 +815,7 @@ Cancelling the dialog leaves you where you started. If your Python installation 
 | Your network blocks Python downloads and you already have Python 3.12. | In step 3, use `uv tool install --no-managed-python --python 3.12 .` for the first command. Keep that Python installation on your computer. |
 | The terminal cannot find `tentadown`. | Run `uv tool list`. If Tentadown is missing, repeat [step 3](#3-install-the-tentadown-command). If it is listed, run `uv tool update-shell`, quit the terminal application and reopen it. |
 | Tentadown cannot find the exam file. | Run `ls` in the terminal. Check the folder, spelling and file extension. Put the complete filename in double quotes, including any spaces. |
+| My AI assistant uses the wrong format for questions. | Ask it to read `AGENTS.md` and run `tentadown guide`. If it has no terminal access, paste the output of a [guide topic](#guide) into the conversation. |
 | A command such as `init` is missing from `tentadown --help`, or you see `Unknown exam metadata: format`. | Older versions cannot read `format: tentadown`. [Update the installed command](#update-or-remove-tentadown) from the current project folder. |
 | Tentadown cannot read the header or question settings. | Check that the file is plain text. Use three ordinary hyphens (`---`) and straight quotes (`points="2"`). In TextEdit, check **Edit → Substitutions**. |
 | You see a decoding error or letters such as å, ä and ö look wrong. | Tentadown reads UTF-8 text. Open the original in an editor that shows the letters correctly, then save a copy with **UTF-8** selected as the encoding. |
