@@ -229,12 +229,6 @@ For an existing exam, try keeping the [city tour exam](examples/city-tour.md) op
 
 Agent instructions and inline completions work differently. For example, GitHub Copilot's [inline suggestions](https://code.visualstudio.com/docs/editing/ai-powered-suggestions) use the current file and other open files. Installing an agent skill won't teach those suggestions the syntax. If you see no suggestions in a Markdown file, check whether they're enabled for Markdown in the Copilot menu.
 
-### Checking AI-generated content
-
-Run `tentadown check exam.md` for the total, then `tentadown export exam.md` to check the question settings, answer fields and files. Solve each problem yourself, review the wording and difficulty, and try correct and incorrect answers in Inspera's **Preview → Check answer**.
-
-**Protect the answer key.** Choose an assistant approved for your exam material. An `author-only` block keeps notes out of the exported exam. An AI tool with access to the Markdown file can still read them.
-
 ## Markdown format
 
 [Question types](#question-types-at-a-glance) · [Header](#exam-header) · [Headings](#sections-and-problem-headings) · [Formatting](#formatting-questions) · [Pictures](#pictures) · [Math](#mathematics) · [Author-only notes](#author-only-notes)
