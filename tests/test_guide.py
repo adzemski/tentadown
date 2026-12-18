@@ -51,6 +51,8 @@ class GuideTest(unittest.TestCase):
             "header": "total-points:",
             "resources": "handouts/formulas.pdf",
             "sections": "# Getting around",
+            "instructions": 'instruction="Select one alternative."',
+            "languages": '::: {lang="sv-SE"}',
             "formatting": "{.underline}",
             "pictures": "figures/city-map.png",
             "math": "$$",

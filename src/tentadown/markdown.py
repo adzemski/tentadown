@@ -7,15 +7,11 @@ import struct
 import subprocess
 import xml.etree.ElementTree as ET
 
-from .qti_items import CHOICE_KINDS, choice_scoring
+from .qti_body import BINARY_LABELS, CHOICE_KINDS, languages, qti as q
+from .qti_items import choice_scoring, normalize_instruction
 
-QTI = "http://www.imsglobal.org/xsd/imsqti_v2p2"
 READER = "markdown-smart-implicit_figures-auto_identifiers+tex_math_single_backslash"
 AUTHOR_FENCE = re.compile(r" {0,3}(`{3,}|~{3,})[ \t]*(?:author-only|\{\.author-only\})[ \t]*")
-
-
-def q(name):
-    return f"{{{QTI}}}{name}"
 
 
 def inline_text(nodes):
@@ -42,12 +38,19 @@ def metadata(node):
 
 
 @dataclass
+class Translation:
+    blocks: list
+    labels: dict = field(default_factory=dict)
+
+
+@dataclass
 class Item:
     id: str
     title: str
     kind: str
     attrs: dict
     blocks: list = field(default_factory=list)
+    translations: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -113,13 +116,72 @@ def task_lists(blocks, nested=False):
                 yield from task_lists(entry, nested=True)
 
 
-def prepare_choice_options(item):
-    lists = list(task_lists(item.blocks))
+def prepare_choice_options(item, blocks):
+    lists = list(task_lists(blocks))
     if len(lists) != 1:
         raise ValueError("supply exactly one task list of alternatives")
     block, options = lists[0]
     choice_scoring(item.kind, item.attrs, len(options), sum(correct for correct, _ in options))
     block.update(t="ChoiceOptions", c=options)
+    return [correct for correct, _ in options]
+
+
+def read_translations(item, langs):
+    if len(langs) == 1:
+        if any(block["t"] == "Div" for block in item.blocks):
+            raise ValueError("use language blocks only for questions with multiple languages")
+        return {langs[0]: Translation(item.blocks)}
+
+    binary = set(BINARY_LABELS.get(item.kind, ()))
+    allowed = binary | {"instruction"}
+    translations = {}
+    for block in item.blocks:
+        if block["t"] != "Div":
+            raise ValueError('put each translation inside ::: {lang="..."} and :::')
+        (identifier, classes, pairs), content = block["c"]
+        attrs = dict(pairs)
+        if identifier or classes or len(pairs) != len(attrs) or "lang" not in attrs:
+            raise ValueError("expected a translation with one lang setting")
+        lang, = languages(attrs.pop("lang"))
+        normalize_instruction(attrs)
+        if lang not in langs:
+            raise ValueError(f"undeclared language {lang}")
+        if lang in translations:
+            raise ValueError(f"duplicate translation for {lang}")
+        if not content:
+            raise ValueError(f"empty translation for {lang}")
+        if attrs.keys() - allowed or any(not value.strip() for value in attrs.values()):
+            raise ValueError(f"{lang}: unexpected or empty translation setting")
+        labels = {attrs[key] for key in binary if key in attrs}
+        if labels and len(labels) != 2:
+            raise ValueError(f"{lang}: supply two distinct labels for {' and '.join(BINARY_LABELS[item.kind])}")
+        translations[lang] = Translation(content, attrs)
+    for lang in langs:
+        if lang not in translations:
+            raise ValueError(f"missing translation for {lang}")
+    return {lang: translations[lang] for lang in langs}
+
+
+def prepare_item(item, exam_langs):
+    normalize_instruction(item.attrs)
+    langs = exam_langs
+    if "lang" in item.attrs:
+        langs = languages([code.strip() for code in item.attrs.pop("lang").split(",")])
+        for lang in langs:
+            if lang not in exam_langs:
+                raise ValueError(f"undeclared language {lang}")
+    item.translations = read_translations(item, langs)
+    if item.kind in CHOICE_KINDS:
+        key = None
+        for lang, translation in item.translations.items():
+            try:
+                options = prepare_choice_options(item, translation.blocks)
+            except ValueError as exc:
+                raise ValueError(f"{lang}: {exc}") from exc
+            if key is not None and options != key:
+                raise ValueError(f"{lang} must have the same number of alternatives "
+                                 f"and checked positions as {langs[0]}")
+            key = options
 
 
 def run_pandoc(*args, text=""):
@@ -162,6 +224,7 @@ def read_exam(source: Path):
     unknown = meta.keys() - {"format", "title", "lang", "resources", "total-points"}
     if unknown:
         raise ValueError(f"Unknown exam metadata: {', '.join(sorted(unknown))}")
+    langs = languages(meta.get("lang", "en-US"))
     sections, ids = [], set()
     for block in doc["blocks"]:
         if block["t"] == "Header":
@@ -188,11 +251,10 @@ def read_exam(source: Path):
         raise ValueError("Every exam must contain sections and every section must contain items")
     for section in sections:
         for item in section.items:
-            if item.kind in CHOICE_KINDS:
-                try:
-                    prepare_choice_options(item)
-                except ValueError as exc:
-                    raise ValueError(f"{item.id}: {exc}") from exc
+            try:
+                prepare_item(item, langs)
+            except ValueError as exc:
+                raise ValueError(f"{item.id}: {exc}") from exc
     return meta, sections
 
 

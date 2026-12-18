@@ -2,7 +2,7 @@
 
 Write an exam in a plain text file, check the points and turn it into a ZIP you can import into Inspera (DISA). You can also [start from an existing Inspera question set](#starting-from-an-existing-exam). Tentadown works locally on your computer.
 
-[One-time setup](#one-time-setup) · [Practice exam](#your-first-exam) · [Start a new blank exam](#starting-a-new-blank-exam) · [Start from an existing exam](#starting-from-an-existing-exam) · [Writing with AI](#writing-with-ai) · [Markdown format](#markdown-format) · [Commands](#command-reference) · [Troubleshooting](#troubleshooting)
+[One-time setup](#one-time-setup) · [Practice exam](#your-first-exam) · [Start a new blank exam](#starting-a-new-blank-exam) · [Start from an existing exam](#starting-from-an-existing-exam) · [Writing with AI](#writing-with-ai) · [Markdown format](#markdown-format) · [Multiple languages](#multiple-languages) · [Commands](#command-reference) · [Troubleshooting](#troubleshooting)
 
 ## Your first exam
 
@@ -265,7 +265,7 @@ Use the field names exactly as shown. Put a space after each colon and copy the 
 | --- | --- | --- |
 | `format` | No | Tentadown adds `format: tentadown` when creating or importing an exam so `tentadown export` can find it. For older files without this field, give the filename explicitly. |
 | `title` | Yes | A nonempty plain text name for the question set. |
-| `lang` | No | One language for the whole exam, for example `sv-SE` for Swedish. Defaults to `en-US`. |
+| `lang` | No | A language code such as `sv-SE` or an ordered list such as `[sv-SE, en-US]` for [multiple languages](#multiple-languages). Defaults to `en-US`. |
 | `total-points` | No | The intended maximum for the exam, zero or greater. Use a decimal point for fractions, such as `12.5`. Omit it to leave the total undeclared. A declared total must match before export. |
 | `resources` | No | A list of files and web links available throughout the exam, in the order listed. Omit the whole list if there are none. |
 
@@ -299,6 +299,57 @@ You walk 2 km at 4 km/h. The walk takes {{answer}} minutes.
 - **Identifier.** Give every problem a unique name like `#walking` inside the braces. Start with an English letter, then use English letters, digits, hyphens or underscores. Keep it when reordering problems. Give a copied problem a new name.
 - **Type and settings.** Include one type starting with a dot. Separate settings with spaces and write each setting once, using straight quotes around its value. Use only the settings listed for that type.
 - **Points.** Every graded problem needs a positive maximum, such as `points="2"` or `points="0.5"`. Omit `points` entirely for documents and acknowledgements. Use a decimal point throughout the file.
+
+### Question instructions
+
+Use `instruction` on any question heading to give students a short direction. Write one line of plain text inside straight double quotes. The question itself goes below the heading.
+
+```markdown
+## Largest {#largest .multiple-choice points="1" instruction="Select one alternative."}
+
+Which number is largest?
+
+- [ ] 2
+- [x] 5
+```
+
+- **Choices and editors.** Multiple choice, multiple response, True/False, short text, essay and code use the QTI prompt on the answer control.
+- **Inline answers and reading pages.** Numeric answers, text entry, documents and acknowledgements show the instruction as a separate paragraph at the start, after any main picture. The acknowledgement keeps its own `[statement]{.confirm}`.
+- **Translations.** A heading instruction applies to every language. To change it for one language, set `instruction` on that [language block](#multiple-languages). For example, use `::: {lang="sv-SE" instruction="Välj ett alternativ."}`.
+- **Existing exams.** The old spelling `prompt` still works. Use only one spelling per heading or block. Import writes `instruction`.
+
+### Multiple languages
+
+Write one heading per question. List the languages in the exam header, with the default first. Under each question, put each version between a line such as `::: {lang="sv-SE"}` and a line containing only `:::`. You supply the translations. Tentadown counts the question once.
+
+```markdown
+---
+format: tentadown
+title: Statistics / Statistik
+lang: [sv-SE, en-US]
+total-points: 2
+---
+
+# Data
+
+## Mean {#mean .numeric points="2" answer="5"}
+
+::: {lang="sv-SE"}
+Medelvärdet av 2, 4 och 9 är {{answer}}.
+:::
+
+::: {lang="en-US"}
+The mean of 2, 4 and 9 is {{answer}}.
+:::
+```
+
+The [bilingual example](examples/bilingual.md) includes instructions, multiple choice and two accepted text answers. To try it from the `examples` folder, run `tentadown check bilingual.md` and `tentadown export bilingual.md`. In Inspera Preview, switch languages and check the wording, field placement and marks.
+
+- **Languages per question.** By default, every question needs one block for every listed language. For an English-only question, add `lang="en-US"` to its `##` heading and write the text normally without blocks. To change the default or use a subset, put the codes in the heading, for example `lang="en-US,sv-SE"`. Each must appear in the exam header.
+- **Shared settings.** Titles, resources, points and grading settings apply across languages. Use the same main illustration in every version. Inline pictures may differ. Put the answer field in each version where the student should see it.
+- **Text answers.** All languages use the same answer key. To accept either a Swedish or an English word, use a setting such as `answers="variationsbredd|range"` on the question heading.
+- **Choice questions.** Repeat the list with the same alternatives in the same order and the same boxes checked. Use plain text for translated alternatives. Tentadown checks the lengths and checked positions. Review the meanings yourself. To add an instruction above the options, use a block opening such as `::: {lang="sv-SE" instruction="Välj ett alternativ:"}`.
+- **Other controls.** For True/False or an acknowledgement, you can add `true="Sant" false="Falskt"` or `yes="Ja" no="Nej"` to the Swedish block opening. Omitted labels stay in English. Use plain text inside translated `[...]{.confirm}` statements. Essay blocks can include `instruction="Skriv här."` for the editor.
 
 ### Formatting questions
 
@@ -374,7 +425,7 @@ North is at the top of the map. The map is not drawn to scale.
 Use the marked crossings when planning your route. You may use a calculator.
 ```
 
-Use a document for a page students only read. It takes no settings beyond its identifier and type. Omit the answer field.
+Use a document for a page students only read. You can add an `instruction` to the heading. Omit points and the answer field.
 
 #### Acknowledgement
 
@@ -386,7 +437,7 @@ Use a document for a page students only read. It takes no settings beyond its id
 Continue to the map question.
 ```
 
-Write one statement in square brackets followed by `{.confirm}` in its own paragraph. Inspera places Yes and No choices there. You can include text before and after it. There are no additional settings, correct answer or points.
+Write one statement in square brackets followed by `{.confirm}` in its own paragraph. Inspera places Yes and No choices there. You can include text before and after it. An optional `instruction` appears above the text. Omit the correct answer and points.
 
 #### Numeric answers
 
@@ -412,6 +463,8 @@ Put `{{answer}}` exactly once where students should enter the number. Give the m
 `tolerance` is an absolute difference, zero by default. It must be zero or greater and requires `answer`. When using bounds, give both `answer-min` and `answer-max`, with the lower value first, and omit `answer` and `tolerance`. The two bounds can be equal.
 
 Optional `input-width` sets the width of the answer field in characters. Use a positive whole number. By default Tentadown uses the length of the longer of the two calculated bounds. The width does not limit how many characters students can enter.
+
+Imported numeric questions may include `scoring="per-field"`. Keep it to preserve Inspera’s scoring rules and automatic field width. The answer bounds still apply.
 
 #### Automatically graded text entry
 
@@ -446,7 +499,7 @@ Give `points` and set `answer` to `"true"` or `"false"`. Use a separate problem 
 #### Multiple choice
 
 ```markdown
-## City map {#map .multiple-choice points="2"}
+## City map {#map .multiple-choice points="2" instruction="Select one alternative."}
 
 ![Museum northwest, library northeast, station southwest, town hall southeast](figures/city-map.png){.main width=600px}
 
@@ -457,9 +510,9 @@ North is at the top. Which building is directly north of the railway station?
 - [ ] The town hall
 ```
 
-Give `points` and mark exactly one correct option. Students can select one answer. The checkbox list itself determines where the options appear.
+Give `points` and mark exactly one correct option. Students can select one answer. The checkbox list itself determines where the options appear. To let Inspera randomise their order, add `shuffle="true"` to the problem heading.
 
-**For both choice types**, use one bullet list of at least two options. Keep it outside any other list. Start each option with `- [x]` for correct or `- [ ]` for incorrect, followed by a space and the option text on the same line. Keep each option to one paragraph. Omit `{{answer}}`. Students see the options in the order you wrote them, initially unselected.
+**For both choice types**, use one bullet list of at least two options. Keep it outside any other list. Start each option with `- [x]` for correct or `- [ ]` for incorrect, followed by a space and the option text on the same line. Keep each option to one paragraph. Omit `{{answer}}`. By default students see the options in the order you wrote them, initially unselected.
 
 #### Multiple response
 
@@ -528,6 +581,8 @@ group and suggest one way to address a drawback of your proposal.
 ```
 
 Give `points` for manual grading. The editor includes formatting tools and a word count. Optional `input-height` sets the initial height of the editor in lines. Use a positive whole number. The editor starts at 17 lines by default and expands as students type.
+
+An essay can include `instruction="Write your answer here."` on its heading. You can also give each language its own instruction.
 
 #### Code
 
@@ -688,7 +743,7 @@ tentadown guide multiple-response
 tentadown guide resources
 ```
 
-Read the [Markdown format](#markdown-format) and instructions for checking and exporting exams in your terminal. For a single topic, use a question type without the leading dot, or choose `header`, `resources`, `sections`, `formatting`, `pictures`, `math` or `author-only`. Run `tentadown guide --help` for the full list.
+Read the [Markdown format](#markdown-format) and instructions for checking and exporting exams in your terminal. For a single topic, use a question type without the leading dot, or choose `header`, `resources`, `sections`, `instructions`, `languages`, `formatting`, `pictures`, `math` or `author-only`. Run `tentadown guide --help` for the full list.
 
 ### Install or update a skill
 
@@ -772,7 +827,7 @@ Import creates `AGENTS.md` beside the Markdown file using the same instructions 
 
 - **Existing files.** Import asks before replacing a Markdown file. Replacing it discards any edits and author-only notes that the ZIP cannot restore.
 - **Attachments.** For `exam.md`, import normally creates `exam-assets`. If this folder exists and you confirm replacement of `exam.md`, import creates a fresh folder such as `exam-assets-2`. The old folder stays intact. If you're creating a new Markdown file and its asset folder already exists, import stops. Choose a new name with `-o`, for example `-o revised.md`.
-- **Supported exams.** Import expects a single language, one test part and the [question types](#question-types-at-a-glance) and scoring rules described above. Standalone question banks, other QTI versions and custom scoring rules are unsupported.
+- **Supported exams.** Import supports [one or more languages](#multiple-languages). It expects one test part and the [question types](#question-types-at-a-glance) and scoring rules described above. Standalone question banks, other QTI versions and custom scoring rules are unsupported.
 - **Verification.** Before saving, Tentadown exports the text to a temporary ZIP and [compares it with the original](#compare-two-question-sets). If it cannot reproduce the question set, it stops and reports the problem.
 - **What changes.** Problems receive fresh identifiers such as `q1` and `q2`. A numeric tolerance becomes inclusive `answer-min` and `answer-max` bounds. The text may look different even when the question set matches. Author-only notes are absent from the ZIP.
 
@@ -785,7 +840,7 @@ tentadown export exam.md
 tentadown compare original.zip exam.qti.zip
 ```
 
-The comparison checks the title, sections, problem order, wording, formatting, equations, answer fields, scoring, feedback, pictures and resources. It allows new identifiers and shared copies of repeated pictures. A successful comparison reports the counts and total points. If the files differ, Tentadown reports where it found differences.
+The comparison checks the title, sections, problem order, languages, translated labels, wording, formatting, equations, answer fields, scoring, feedback, pictures and resources. It allows new identifiers and shared copies of repeated pictures. A successful comparison reports the counts and total points. If the files differ, Tentadown reports where it found differences.
 
 If you deliberately renamed the exam, give its new title with `--expected-title`. Other checks still apply.
 

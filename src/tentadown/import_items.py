@@ -19,6 +19,12 @@ def entry_settings(kind, root, attrs):
     processing = required(root, "responseProcessing")
     test = required(required(processing, "responseCondition"), "responseIf")
     if kind == "numeric":
+        if root.find(qti("responseDeclaration") + "[@identifier='HINTREQUEST']") is not None:
+            attrs["scoring"] = "per-field"
+            conditions = processing.findall(qti("responseCondition"))
+            if len(conditions) < 2:
+                raise ValueError("Missing numeric scoring condition")
+            test = required(conditions[1], "responseIf")
         bounds = required(test, "and")
         lower = number(required(required(bounds, "gte"), "baseValue").text or "")
         upper = number(required(required(bounds, "lte"), "baseValue").text or "")
@@ -56,9 +62,12 @@ def choice_settings(control, decl, attrs):
     if control.get(native("variant")) == "true_false":
         if len(keys) != 1:
             raise ValueError("Expected one correct True/False choice")
-        attrs["answer"] = (choices[next(iter(keys))].text or "").strip().lower()
+        key, = keys
+        attrs["answer"] = (key if key in ("True", "False") else choices[key].text or "").strip().lower()
         return "true-false", keys
     if decl.get("cardinality") == "single":
+        if control.get("shuffle") == "true":
+            attrs["shuffle"] = "true"
         return "multiple-choice", keys
 
     limit = control.attrib["maxChoices"]
@@ -81,14 +90,15 @@ def choice_settings(control, decl, attrs):
     return "multiple-response", keys
 
 
-def read_item(root):
+def read_item(root, body=None):
     """Return kind, heading attributes and keyed choice IDs for the prompt writer.
 
     The importer compares the full scoring tree after re-exporting the Markdown.
     """
     if root.tag != qti("assessmentItem"):
         raise ValueError("Expected a QTI 2.2 assessmentItem")
-    body = required(root, "itemBody")
+    if body is None:
+        body = required(root, "itemBody")
     controls = [node for node in body.iter() if tag(node).endswith("Interaction")]
     object_type = root.get(native("objectType"))
     if not controls and object_type == OBJECT_TYPES["document"]:
@@ -102,12 +112,20 @@ def read_item(root):
     if object_type == OBJECT_TYPES["acknowledgement"] and control.tag == qti("choiceInteraction"):
         return "acknowledgement", {}, set()
 
-    attrs = {"points": number(item_points(root))}
+    maximum = item_points(root)
+    # Keep the native spelling of the per-answer weight (often 1 with a 1.0 cap).
+    each = root.find(qti("templateDeclaration") + "[@identifier='SCORE_EACH_CORRECT']/" + qti("defaultValue"))
+    if each is not None:
+        weight = each.findtext(qti("value"), each.text)
+        if weight and weight.strip() and Decimal(weight) == maximum:
+            maximum = Decimal(weight)
+    attrs = {"points": number(maximum)}
     keys = set()
     if control.tag == qti("textEntryInteraction"):
         kind = "numeric" if control.get(native("type")) == "numeric" else "text-entry"
         entry_settings(kind, root, attrs)
-        attrs["input-width"] = control.attrib["expectedLength"]
+        if "expectedLength" in control.attrib:
+            attrs["input-width"] = control.attrib["expectedLength"]
     elif control.tag == qti("extendedTextInteraction"):
         if control.get(native("variant")) == "code":
             kind = "code"

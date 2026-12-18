@@ -30,9 +30,10 @@ def score_response(item, selection):
         selection = frozenset(selection) if selection else None
     else:
         key, = keys
-    variables = {response_id: selection}
+    variables = {response_id: selection, "HINTREQUEST": None}
     for decl in list(item.findall(QTI + "outcomeDeclaration")) + list(item.findall(QTI + "templateDeclaration")):
-        value = decl.findtext(QTI + "defaultValue/" + QTI + "value") or None
+        value = (decl.findtext(QTI + "defaultValue/" + QTI + "value")
+                 or decl.findtext(QTI + "defaultValue") or None)
         if decl.get("baseType") == "float" and value is not None:
             value = Decimal(value)
         variables[decl.attrib["identifier"]] = value
@@ -48,6 +49,11 @@ def score_response(item, selection):
             return key
         if name == "match":
             return evaluate(node[0]) == evaluate(node[1])
+        if name == "not":
+            return not evaluate(node[0])
+        if name == "member":
+            value, answers = map(evaluate, node)
+            return value == answers if isinstance(answers, str) else value in answers
         if name == "stringMatch":
             left, right = (evaluate(arg) for arg in node)
             if left is None or right is None:
@@ -66,8 +72,11 @@ def score_response(item, selection):
             return evaluate(node[0]) is None
         if name == "gt":
             return evaluate(node[0]) > evaluate(node[1])
-        if name == "gte":
-            return evaluate(node[0]) >= evaluate(node[1])
+        if name in ("gte", "lte"):
+            left, right = map(evaluate, node)
+            if left is None or right is None:
+                return None
+            return left >= right if name == "gte" else left <= right
         if name == "sum":
             return sum(evaluate(child) for child in node)
         if name == "divide":
@@ -80,7 +89,8 @@ def score_response(item, selection):
             default = Decimal(mapping.attrib["defaultValue"])
             assert response.get("baseType") == "identifier"
             entries = {e.attrib["mapKey"]: Decimal(e.attrib["mappedValue"]) for e in mapping}
-            mapped = sum(entries.get(identifier, default) for identifier in selection)
+            chosen = [selection] if isinstance(selection, str) else selection
+            mapped = sum(entries.get(identifier, default) for identifier in chosen)
             if "lowerBound" in mapping.attrib:
                 mapped = max(mapped, Decimal(mapping.attrib["lowerBound"]))
             if "upperBound" in mapping.attrib:

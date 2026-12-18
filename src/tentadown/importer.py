@@ -15,7 +15,9 @@ from .import_items import read_item
 from .import_prompt import PromptWriter, escape
 from .initialize import exam_markdown, write_exam_files
 from .points import sum_points
-from .qti_items import maximum_points, qti
+from .qti_body import (BINARY_LABELS, INSTRUCTION_CLASS, PARAGRAPH_INSTRUCTION,
+                       languages, qti, split_bodies)
+from .qti_items import maximum_points
 
 
 def is_question_set(source):
@@ -70,21 +72,15 @@ def children(node, *allowed):
         yield child
 
 
-def header(package, total, assets):
+def header(package, total, assets, langs):
     # Pandoc parses Markdown inside YAML strings, even quoted ones.
     def quote(text):
         return json.dumps(escape(text), ensure_ascii=False)
 
     test = package.assessment
-    locale = test.get(f"{{{TEST_EXT}}}supportedLanguages")
-    if not locale:
-        raise ValueError("Export QTI 2.2 with 'Include Inspera namespaces and content' enabled")
-    if not re.fullmatch(r"[a-zA-Z]+(?:_[a-zA-Z0-9]+)*", locale):
-        raise ValueError(f"Expected a single exam language, found {locale!r}")
-    language, *region = locale.split("_")
-    lang = "-".join([language, *(part.upper() for part in region)])
+    lang = quote(langs[0]) if len(langs) == 1 else json.dumps(langs)
     lines = ["---", "format: tentadown", "title: " + quote(test.attrib["title"]),
-             "lang: " + quote(lang), f"total-points: {total:f}"]
+             "lang: " + lang, f"total-points: {total:f}"]
     resources = test.find(qti("additionalResources"))
     if resources is not None and len(resources):
         lines.append("resources:")
@@ -104,18 +100,64 @@ def header(package, total, assets):
     return "\n".join([*lines, "---"])
 
 
-def heading(title, identifier, kind, attrs):
-    fields = [f"#{identifier}", f".{kind}"]
+def settings(attrs):
+    fields = []
     for key, value in attrs.items():
         if any(c in value for c in "\r\n\t"):
             raise ValueError(f"Expected a single line for {key}")
         value = re.sub(r'([\\&"])', r'\\\1', value)
         fields.append(f'{key}="{value}"')
-    return "## " + escape(title) + " {" + " ".join(fields) + "}"
+    return " ".join(fields)
+
+
+def heading(title, identifier, kind, attrs):
+    fields = [f"#{identifier}", f".{kind}", settings(attrs)]
+    return "## " + escape(title) + " {" + " ".join(filter(None, fields)) + "}"
+
+
+def take_instruction(kind, body):
+    """Keep instructions separate from question prose and confirmation statements."""
+    if kind in PARAGRAPH_INSTRUCTION:
+        node = body.find(qti("p") + f"[@class='{INSTRUCTION_CLASS}']")
+        if node is None:
+            return None
+        body.remove(node)
+    else:
+        node = body.find(".//" + qti("choiceInteraction") + "/" + qti("prompt"))
+        if node is None:
+            node = body.find(".//" + qti("extendedTextInteraction") + "/" + qti("prompt"))
+        if node is None:
+            return None
+    if len(node):
+        raise ValueError("expected plain text in the instruction")
+    return node.text
+
+
+def translated_prompt(prompt, variants, instructions):
+    if len(variants) == 1:
+        return prompt.block(next(iter(variants.values())))
+    parts = []
+    for lang, variant in variants.items():
+        attrs = {"lang": lang}
+        if instructions[lang]:
+            attrs["instruction"] = instructions[lang]
+        if prompt.kind in BINARY_LABELS:
+            names = BINARY_LABELS[prompt.kind]
+            labels = [node.text for node in required(variant, "choiceInteraction").findall(qti("simpleChoice"))]
+            if len(labels) != 2 or not all(labels):
+                raise ValueError(f"{lang}: expected two binary labels")
+            if labels != [name.capitalize() for name in names]:
+                attrs.update(zip(names, labels))
+        parts.append("::: {" + settings(attrs) + "}\n" + prompt.block(variant) + "\n:::")
+    return "\n\n".join(parts)
 
 
 def to_markdown(package, assets):
     test = package.assessment
+    supported = test.get(f"{{{TEST_EXT}}}supportedLanguages")
+    if not supported:
+        raise ValueError("Export QTI 2.2 with 'Include Inspera namespaces and content' enabled")
+    langs = languages(supported.split(","))
     parts = [child for child in children(test, qti("additionalResources"), qti("testPart"))
              if child.tag == qti("testPart")]
     if len(parts) != 1 or len(test.findall(qti("additionalResources"))) > 1:
@@ -133,15 +175,23 @@ def to_markdown(package, assets):
             item = package.xml(path)
             title = item.attrib["title"]
             try:
-                kind, attrs, keys = read_item(item)
+                variants = split_bodies(required(item, "itemBody"), langs)
+                kind, attrs, keys = read_item(item, next(iter(variants.values())))
+                instructions = {lang: take_instruction(kind, body) for lang, body in variants.items()}
+                if len(variants) == 1:
+                    instruction, = instructions.values()
+                    if instruction:
+                        attrs["instruction"] = instruction
+                if list(variants) != langs:
+                    attrs["lang"] = ",".join(variants)
                 scores.append({"points": maximum_points(kind, attrs)})
                 blocks.append(heading(title, f"q{len(scores)}", kind, attrs))
                 prompt = PromptWriter(kind, keys, lambda href: assets.add(path, href))
-                blocks.append(prompt.block(required(item, "itemBody")))
+                blocks.append(translated_prompt(prompt, variants, instructions))
             except (ValueError, KeyError, InvalidOperation) as exc:
                 raise ValueError(f"{title} ({path}): {exc}") from exc
     total = sum_points(scores)
-    blocks.insert(0, header(package, total, assets))
+    blocks.insert(0, header(package, total, assets, langs))
     return "\n\n".join(filter(None, blocks)) + "\n", len(sections), len(scores), total
 
 

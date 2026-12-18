@@ -13,6 +13,11 @@ existing exam and local instructions before editing.
 - Run `tentadown guide` for the Markdown syntax. Look up a problem type by
   name, for example `tentadown guide multiple-choice`. Use `tentadown guide math`
   or `tentadown guide pictures` for formulas and images.
+- For multilingual exams, read `tentadown guide languages`. Keep the language
+  order and any question-specific language settings. Use one question ID
+  and one answer key across translations.
+- Use `instruction="Select one alternative."` for an optional student direction
+  on the heading or language block. See `tentadown guide instructions`.
 - Start a new exam with `tentadown init` in its folder, or import an existing
   question set with `tentadown import original.zip -o exam.md`.
 - Use `#` for sections and `##` for problems. Keep existing IDs and give new
@@ -39,7 +44,8 @@ worth raising with the teacher. Leave the file unchanged unless asked to edit.
 - Do the question and section points add up to the intended total?
 - Can students answer each question using the information available to them,
   including figures and attachments?
-- Is the wording clear and idiomatic in the exam's language?
+- Is the wording clear and idiomatic in each language? Do the translations
+  ask for the same thing and keep alternatives in the same order?
 - Are the automatic answer keys correct and complete? Solve the questions
   independently and check the marked choices and accepted variants.
 - For numeric answers, is the tolerance reasonable for the requested precision?

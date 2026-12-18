@@ -7,12 +7,11 @@ from importlib.resources import files
 from string import Template
 from xml.etree import ElementTree as ET
 
-QTI = "http://www.imsglobal.org/xsd/imsqti_v2p2"
-INSPERA = "http://www.inspera.no/qti"
+from .qti_body import (CHOICE_KINDS, INLINE_ENTRIES, INSPERA, INSTRUCTION_CLASS,
+                       PARAGRAPH_INSTRUCTION, QTI, locale, merge_bodies, native, qti)
+
 XSI = "http://www.w3.org/2001/XMLSchema-instance"
 TEMPLATES = files(__package__) / "templates"
-CHOICE_KINDS = ("multiple-choice", "multiple-response")
-INLINE_ENTRIES = ("numeric", "text-entry")
 
 OBJECT_TYPES = {
     "document": "content_nativehtml",
@@ -33,9 +32,9 @@ ALLOWED = {
     "document": set(),
     "acknowledgement": set(),
     "true-false": {"points", "answer"},
-    "multiple-choice": {"points"},
+    "multiple-choice": {"points", "shuffle"},
     "multiple-response": {"points", "scoring", "wrong", "max-selections"},
-    "numeric": {"points", "answer", "tolerance", "answer-min", "answer-max", "input-width"},
+    "numeric": {"points", "answer", "tolerance", "answer-min", "answer-max", "input-width", "scoring"},
     "text-entry": {"points", "answer", "answers", "case-sensitive", "ignore-spaces", "input-width"},
     "essay": {"points", "input-height"},
     "short-text": {"points", "input-height"},
@@ -47,14 +46,6 @@ LEGACY_ATTRIBUTES = {
     "width": "input-width",
     "lines": "input-height",
 }
-
-
-def qti(name):
-    return f"{{{QTI}}}{name}"
-
-
-def native(name):
-    return f"{{{INSPERA}}}{name}"
 
 
 def add(parent, name, **attrs):
@@ -101,8 +92,21 @@ def positive_integer(attrs, key, default):
     return raw
 
 
+def normalize_instruction(attrs):
+    """Accept the original prompt spelling on headings and language blocks."""
+    if "prompt" in attrs:
+        if "instruction" in attrs:
+            raise ValueError("use only one of instruction and prompt")
+        attrs["instruction"] = attrs.pop("prompt")
+    if "instruction" in attrs:
+        value = attrs["instruction"]
+        if not value.strip() or any(c in value for c in "\r\n\t"):
+            raise ValueError("instruction must be a nonempty single line of plain text")
+
+
 def normalize_attributes(kind, attrs):
     attrs = attrs.copy()
+    normalize_instruction(attrs)
     for old, new in LEGACY_ATTRIBUTES.items():
         if old in attrs and new in ALLOWED[kind]:
             if new in attrs:
@@ -112,7 +116,7 @@ def normalize_attributes(kind, attrs):
 
 
 def validate_attributes(kind, attrs):
-    unknown = set(attrs) - ALLOWED[kind]
+    unknown = set(attrs) - ALLOWED[kind] - {"instruction"}
     if unknown:
         raise ValueError(f"unexpected {kind} attributes: {', '.join(sorted(unknown))}")
 
@@ -123,6 +127,8 @@ def choice_scoring(kind, attrs, option_count, key_count):
     if option_count < 2:
         raise ValueError(f"{kind} needs at least two alternatives")
     if kind == "multiple-choice":
+        if attrs.get("shuffle", "false") not in ("true", "false"):
+            raise ValueError('shuffle must be "true" or "false"')
         if key_count != 1:
             raise ValueError("multiple-choice requires exactly one checked alternative")
         return "1", None
@@ -148,23 +154,47 @@ def choice_scoring(kind, attrs, option_count, key_count):
     return limit, penalty
 
 
-def configure_choices(body, kind, attrs, response, decl, maximum):
+def map_single_choice(control, choices, key, response, decl, maximum, values):
+    """Match Inspera's native mapping and per-alternative feedback checks."""
+    control.set("orientation", "vertical")
+    mapping = add(decl, "mapping", defaultValue="0")
+    add(mapping, "mapEntry", mapKey=key, mappedValue=format(maximum, "f"))
+    wrong = ET.Element(qti("or"))
+    for choice in choices:
+        identifier = choice.attrib["identifier"]
+        feedback = add(choice, "feedbackInline", identifier=identifier,
+                       outcomeIdentifier=response, showHide="show")
+        for name in choice.attrib:
+            if name.startswith(native("label-lang-")):
+                feedback.set(name, "")
+        if identifier != key:
+            member = add(wrong, "member")
+            add(member, "baseValue", baseType="identifier").text = identifier
+            add(member, "variable", identifier=response)
+    values.update(key=key, wrong=ET.tostring(wrong, encoding="unicode"))
+
+
+def configure_choices(body, kind, attrs, response, decl, maximum, mapped, values):
     options = body.findall("choice-options")
     if len(options) != 1:
         raise ValueError(f"{kind} requires one task list of alternatives")
     if any(node.tag in ("answer-slot", "confirm-slot") for node in body.iter()):
         raise ValueError("remove the separate answer marker since the task list places the choices")
     control = options[0]
+    choices = control.findall(qti("simpleChoice"))
     keys = []
-    for option in control:
+    for option in choices:
         if option.attrib.pop("keyed", None) == "true":
             keys.append(option.attrib["identifier"])
-    limit, penalty = choice_scoring(kind, attrs, len(control), len(keys))
+    limit, penalty = choice_scoring(kind, attrs, len(choices), len(keys))
     control.tag = qti("choiceInteraction")
-    control.attrib.update(responseIdentifier=response, maxChoices=limit, shuffle="false")
+    control.attrib.update(responseIdentifier=response, maxChoices=limit, shuffle=attrs.get("shuffle", "false"))
     correct = add(decl, "correctResponse")
     for identifier in keys:
         add(correct, "value").text = identifier
+    if mapped:
+        map_single_choice(control, choices, keys[0], response, decl, maximum, values)
+        return None
     if penalty is None:
         return None
     # Map in units of 1 / key_count marks. Dividing the sum once permits equal
@@ -173,7 +203,7 @@ def configure_choices(body, kind, attrs, response, decl, maximum):
         ctx.prec = max(ctx.prec, len(penalty.as_tuple().digits) + len(str(len(keys))))
         wrong_weight = penalty * len(keys)
     mapping = add(decl, "mapping", defaultValue="0", lowerBound="0")
-    for opt in control:
+    for opt in choices:
         identifier = opt.attrib["identifier"]
         weight = maximum if identifier in keys else wrong_weight
         add(mapping, "mapEntry", mapKey=identifier, mappedValue=format(weight, "f"))
@@ -258,12 +288,12 @@ def manual_control(kind, response, attrs):
         else:
             settings.update({"expectedLength": "0", native("editorToolbar"): "default", native("maxWords"): ""})
     control = ET.Element(qti("extendedTextInteraction"), settings)
-    if kind != "short-text":
-        add(control, "prompt")
+    if kind != "short-text" or "instruction" in attrs:
+        add(control, "prompt").text = attrs.get("instruction")
     return control
 
 
-def binary_control(response, labels, prompt_slot=None):
+def binary_control(response, labels, attrs, prompt_slot=None):
     control = ET.Element(qti("choiceInteraction"), {
         native("variant"): "true_false", "responseIdentifier": response,
         "maxChoices": "1", "shuffle": "false",
@@ -272,9 +302,11 @@ def binary_control(response, labels, prompt_slot=None):
     if prompt_slot is not None:
         prompt.text = prompt_slot.text
         prompt.extend(list(prompt_slot))
+    else:
+        prompt.text = attrs.get("instruction")
     for label in labels:
         choice = add(control, "simpleChoice", identifier=label)
-        choice.text = label
+        choice.text = attrs.get(label.lower(), label)
         add(choice, "feedbackInline", identifier=label, outcomeIdentifier=response, showHide="show")
     return control
 
@@ -290,14 +322,15 @@ def place_control(body, kind, attrs, response, entry_width):
             raise ValueError("a document cannot contain an answer field")
         return
     if kind == "acknowledgement":
-        control = binary_control(response, ("Yes", "No"), slots[0][1])
+        control = binary_control(response, ("Yes", "No"), attrs, slots[0][1])
     elif kind == "true-false":
-        control = binary_control(response, ("True", "False"))
+        control = binary_control(response, ("True", "False"), attrs)
     elif kind in INLINE_ENTRIES:
         control = ET.Element(qti("textEntryInteraction"), responseIdentifier=response)
         if kind == "numeric":
             control.set(native("type"), "numeric")
-        control.set("expectedLength", entry_width)
+        if entry_width is not None:
+            control.set("expectedLength", entry_width)
     else:
         control = manual_control(kind, response, attrs)
 
@@ -320,6 +353,8 @@ def place_control(body, kind, attrs, response, entry_width):
 def needs_spacer(previous, block):
     """Does the DISA editor add a visible blank line between these blocks?"""
     p, br, table = qti("p"), qti("br"), qti("table")
+    if block.tag == qti("extendedTextInteraction") and block.findtext(qti("prompt")):
+        return False
 
     def is_blank(node):
         return node.tag == p and not len(node) and not (node.text or "").strip()
@@ -359,28 +394,86 @@ def space_prompt_blocks(body):
     body[:] = result
 
 
+def declare_scores(item, kind, points, mapped, per_field):
+    if per_field:
+        hints = declaration(item, "responseDeclaration", "HINTREQUEST", "identifier", cardinality="multiple")
+        add(hints, "mapping", defaultValue="0")
+    score = declaration(item, "outcomeDeclaration", "SCORE", "float", "0")
+    if kind in CHOICE_KINDS and not mapped:
+        score.set("normalMaximum", points)
+    declaration(item, "outcomeDeclaration", "FEEDBACK", "identifier")
+    if per_field:
+        declaration(item, "outcomeDeclaration", "HINT_FEEDBACK", "identifier")
+        declaration(item, "outcomeDeclaration", "HINT_SCORE", "float")
+    if kind in INLINE_ENTRIES:
+        declaration(item, "outcomeDeclaration", "isCorrect_RESPONSE-1", "string")
+    if per_field:
+        for name, value in (("EACH_CORRECT", points), ("EACH_WRONG", "0"), ("ALL_CORRECT", ""),
+                            ("UNANSWERED", "0"), ("MINIMUM", "")):
+            template = declaration(item, "templateDeclaration", "SCORE_" + name, "float")
+            add(template, "defaultValue").text = value
+        return
+    if kind in INLINE_ENTRIES or mapped:
+        declaration(item, "templateDeclaration", "SCORE_EACH_CORRECT", "float",
+                    points if kind == "text-entry" or mapped else "0")
+        declaration(item, "templateDeclaration", "SCORE_EACH_WRONG", "float", "0")
+    if kind != "acknowledgement":
+        declaration(item, "templateDeclaration", "SCORE_ALL_CORRECT", "float",
+                    "" if kind == "text-entry" or mapped else points)
+    if kind in INLINE_ENTRIES or mapped:
+        declaration(item, "templateDeclaration", "SCORE_MINIMUM", "float", "")
+        declaration(item, "templateDeclaration", "SCORE_UNANSWERED", "float", "0")
+
+
+def use_per_field_scoring(processing):
+    """Native numeric fields award SCORE_EACH_CORRECT and have an empty hint map."""
+    for branch in processing.iter(qti("responseElseIf")):
+        for override in branch.findall(qti("setOutcomeValue") + "[@identifier='SCORE']"):
+            branch.remove(override)
+    first = processing[0]
+    first.remove(first.find(qti("responseElse")))
+    hints = ET.Element(qti("responseCondition"))
+    branch = add(hints, "responseIf")
+    add(branch, "variable", identifier="HINTREQUEST")
+    add(add(branch, "setOutcomeValue", identifier="HINT_SCORE"), "mapResponse", identifier="HINTREQUEST")
+    processing.insert(0, hints)
+
+
 def build_item(identifier: str, title: str, kind: str, attrs: dict[str, str],
                body: ET.Element, lang: str) -> bytes:
+    """Build a single-language item without changing the caller's prompt."""
+    code = locale(lang)
+    return build_translated_item(identifier, title, kind, attrs, {code: deepcopy(body)}, {code: {}})
+
+
+def build_translated_item(identifier, title, kind, attrs, bodies, labels):
+    """Consume ordered QTI prompts and create one set of declarations and scoring."""
     maximum = maximum_points(kind, attrs)
     attrs = normalize_attributes(kind, attrs)
     validate_attributes(kind, attrs)
-    locale = lang.replace("-", "_").lower()
+    instructions = {code: labels[code].get("instruction", attrs.get("instruction")) for code in bodies}
+    has_instruction = any(instructions.values())
+    default = next(iter(bodies))
+    supported = ",".join(bodies)
+    mapped = kind == "multiple-choice" and len(bodies) > 1
+    per_field = kind == "numeric" and "scoring" in attrs
+    if per_field and attrs["scoring"] != "per-field":
+        raise ValueError('numeric scoring must be "per-field"')
     item = ET.Element(qti("assessmentItem"), {
         "identifier": identifier, "title": title, "adaptive": "false", "timeDependent": "false",
     })
     if OBJECT_TYPES[kind] is not None:
         item.set(native("objectType"), OBJECT_TYPES[kind])
     item.set(f"{{{XSI}}}schemaLocation", f"{QTI} http://www.imsglobal.org/xsd/qti/qtiv2p2/imsqti_v2p2.xsd")
-    if body.tag != qti("itemBody"):
+    if any(variant.tag != qti("itemBody") for variant in bodies.values()):
         raise ValueError("expected a QTI itemBody")
-    body = deepcopy(body)
-    response = "RESPONSE" if kind in ("code", "essay", *CHOICE_KINDS) else "RESPONSE-1"
+    body = bodies[default]
+    response = "RESPONSE" if kind in ("code", "essay", *CHOICE_KINDS) and not mapped else "RESPONSE-1"
     values = {"response": response, "maximum": "0.0"}
     entry_width = None
     partial_key_count = None
-    ungraded = maximum == 0
-    if not ungraded:
-        points = format(maximum, "f")
+    points = format(maximum, "f")
+    if maximum:
         values["maximum"] = points if "." in points else points + ".0"
 
     if kind != "document":
@@ -391,7 +484,8 @@ def build_item(identifier: str, title: str, kind: str, attrs: dict[str, str],
         decl = declaration(item, "responseDeclaration", response, base_type, cardinality=cardinality)
         if kind == "numeric":
             lower, upper = numeric_limits(attrs)
-            entry_width = positive_integer(attrs, "input-width", max(len(lower), len(upper)))
+            if not per_field or "input-width" in attrs:
+                entry_width = positive_integer(attrs, "input-width", max(len(lower), len(upper)))
             values.update(lower=lower, upper=upper)
             add(add(decl, "correctResponse"), "value").text = lower
         elif kind == "text-entry":
@@ -403,39 +497,54 @@ def build_item(identifier: str, title: str, kind: str, attrs: dict[str, str],
                 raise ValueError('true-false requires answer="true" or answer="false"')
             add(add(decl, "correctResponse"), "value").text = answer.capitalize()
         elif kind in CHOICE_KINDS:
-            partial_key_count = configure_choices(body, kind, attrs, response, decl, maximum)
-        score = declaration(item, "outcomeDeclaration", "SCORE", "float", "0")
-        if kind in CHOICE_KINDS:
-            score.set("normalMaximum", points)
-        declaration(item, "outcomeDeclaration", "FEEDBACK", "identifier")
-        if kind in INLINE_ENTRIES:
-            declaration(item, "outcomeDeclaration", "isCorrect_RESPONSE-1", "string")
-            declaration(item, "templateDeclaration", "SCORE_EACH_CORRECT", "float",
-                        points if kind == "text-entry" else "0")
-            declaration(item, "templateDeclaration", "SCORE_EACH_WRONG", "float", "0")
-        if not ungraded:
-            declaration(item, "templateDeclaration", "SCORE_ALL_CORRECT", "float",
-                        "" if kind == "text-entry" else points)
-        if kind in INLINE_ENTRIES:
-            declaration(item, "templateDeclaration", "SCORE_MINIMUM", "float", "")
-            declaration(item, "templateDeclaration", "SCORE_UNANSWERED", "float", "0")
+            if len(bodies) > 1 or has_instruction:
+                for code, variant in bodies.items():
+                    choices = variant.find("choice-options")
+                    if choices is None:
+                        raise ValueError(f"{code}: expected one task list of alternatives")
+                    if len(bodies) > 1 and any(len(choice) for choice in choices):
+                        raise ValueError(f"{code}: use plain text for translated alternatives")
+                    prompt = ET.Element(qti("prompt"))
+                    prompt.text = instructions[code]
+                    choices.insert(0, prompt)
+            if len(bodies) > 1:
+                body = merge_bodies(bodies, kind)
+            partial_key_count = configure_choices(body, kind, attrs, response, decl, maximum, mapped, values)
+        declare_scores(item, kind, points, mapped, per_field)
 
     if kind not in CHOICE_KINDS:
-        place_control(body, kind, attrs, response, entry_width)
-    space_prompt_blocks(body)
+        for code, variant in bodies.items():
+            settings = {**attrs, **labels[code]}
+            # A shared editor needs a prompt node even when only one language
+            # supplies text. Keep the old short-text layout when none does.
+            if kind == "short-text" and has_instruction:
+                settings.setdefault("instruction", "")
+            try:
+                place_control(variant, kind, settings, response, entry_width)
+            except ValueError as exc:
+                raise ValueError(f"{code}: {exc}") from exc
+            space_prompt_blocks(variant)
+            if kind in PARAGRAPH_INSTRUCTION and instructions[code]:
+                paragraph = ET.Element(qti("p"), {"class": INSTRUCTION_CLASS})
+                paragraph.text = instructions[code]
+                variant.insert(1, paragraph)  # After the main illustration.
+        if len(bodies) > 1:
+            body = merge_bodies(bodies, kind)
+    elif len(bodies) == 1:
+        space_prompt_blocks(body)
     if kind == "document":
-        wrapper = ET.Element(qti("div"), {"data-defaultlanguage": locale, "data-supportedlanguages": locale})
+        wrapper = ET.Element(qti("div"), {"data-defaultlanguage": default, "data-supportedlanguages": supported})
         wrapper.text = body.text
         wrapper.extend(list(body))
         body.clear()
         body.append(wrapper)
     else:
-        body.set(native("defaultLanguage"), locale)
-        body.set(native("supportedLanguages"), locale)
+        body.set(native("defaultLanguage"), default)
+        body.set(native("supportedLanguages"), supported)
     item.append(body)
     if kind != "document":
-        if kind in INLINE_ENTRIES:
-            template = f"{kind}-scoring.xml"
+        if kind in INLINE_ENTRIES or mapped:
+            template = "mapped-choice-scoring.xml" if mapped else f"{kind}-scoring.xml"
             feedback = ("unanswered", "wrong", "correct", "partially_correct")
         elif partial_key_count is not None:
             template = "per-true-scoring.xml"
@@ -449,7 +558,10 @@ def build_item(identifier: str, title: str, kind: str, attrs: dict[str, str],
             feedback = () if kind == "acknowledgement" else ("unanswered", "answered")
         # Text-entry literals are escaped by ElementTree before template substitution.
         scoring = Template((TEMPLATES / template).read_text(encoding="utf-8"))
-        item.append(ET.fromstring(scoring.substitute(values)))
+        processing = ET.fromstring(scoring.substitute(values))
+        if per_field:
+            use_per_field_scoring(processing)
+        item.append(processing)
         for name in feedback:
             add(item, "modalFeedback", identifier="feedback_" + name, outcomeIdentifier="FEEDBACK", showHide="show")
     ET.register_namespace("", QTI)

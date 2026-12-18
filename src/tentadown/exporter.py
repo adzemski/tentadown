@@ -9,9 +9,10 @@ import xml.etree.ElementTree as ET
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 from .points import check_total, question_points
-from .markdown import Prompt, QTI, q, read_exam
+from .markdown import Prompt, read_exam
 from .output import output_file
-from .qti_items import CHOICE_KINDS, build_item
+from .qti_body import CHOICE_KINDS, QTI, languages, locale, qti as q
+from .qti_items import build_translated_item
 
 CP = "http://www.imsglobal.org/xsd/imscp_v1p1"
 LOM = "http://www.imsglobal.org/xsd/imsmd_v1p2"
@@ -102,13 +103,14 @@ def export_exam(source: Path, output: Path, *, read_asset=None, overwrite=False)
     if point_check["status"] == "mismatch":
         raise ValueError(f"Question maxima sum to {total}, expected {point_check['declared_total']}")
     title = meta["title"]
-    lang = meta.get("lang", "en-US")
+    langs = languages(meta.get("lang", "en-US"))
+    lang = langs[0]
     package_id = uuid.uuid5(uuid.NAMESPACE_URL, "inspera-markdown:" + title).hex
     test_id = "exam_" + package_id
     members = {}
     assets = Assets(read_asset or (lambda path: (source.parent / path).read_bytes()), members)
     test = ET.Element(q("assessmentTest"), identifier=test_id, title=title)
-    test.set(f"{{{TEST_EXT}}}supportedLanguages", lang.lower().replace("-", "_"))
+    test.set(f"{{{TEST_EXT}}}supportedLanguages", ",".join(map(locale, langs)))
 
     manifest = ET.Element(f"{{{CP}}}manifest", identifier="manifest_" + package_id, version="1.1")
     ET.SubElement(manifest, f"{{{CP}}}organizations")
@@ -127,17 +129,21 @@ def export_exam(source: Path, output: Path, *, read_asset=None, overwrite=False)
         for item in section.items:
             item_id = "item_" + uuid.uuid5(uuid.UUID(package_id), item.id).hex
             href = item_id + ".xml"
-            prompt = Prompt(assets.add)
             try:
-                prompt.blocks(prompt.body, item.blocks)
-                xml = build_item(item_id, item.title, item.kind, item.attrs, prompt.body, lang)
+                bodies, labels = {}, {}
+                for code, translation in item.translations.items():
+                    prompt = Prompt(assets.add)
+                    prompt.blocks(prompt.body, translation.blocks)
+                    bodies[locale(code)] = prompt.body
+                    labels[locale(code)] = translation.labels
+                xml = build_translated_item(item_id, item.title, item.kind, item.attrs, bodies, labels)
             except (ValueError, InvalidOperation, OSError) as exc:
                 raise ValueError(f"{item.id}: {exc}") from exc
             members[href] = xml
             ET.SubElement(sec, q("assessmentItemRef"), href=href, identifier=item_id)
             root = ET.fromstring(xml)
             resource = add_resource_record(resources, item_id, item.title, href, "imsqti_item_xmlv2p2",
-                                           root.get(f"{{{ITEM_EXT}}}objectType"), lang)
+                                           root.get(f"{{{ITEM_EXT}}}objectType"), next(iter(item.translations)))
             if item.kind in ("true-false", "text-entry", *CHOICE_KINDS):
                 metadata = resource.find(f"{{{CP}}}metadata")
                 qti_metadata = ET.SubElement(metadata, f"{{{QTI_METADATA}}}qtiMetadata")

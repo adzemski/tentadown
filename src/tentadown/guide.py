@@ -7,6 +7,8 @@ TOPICS = {
     "header": "### Exam header",
     "resources": "### Exam header",  # Includes the YAML example above the resource rules.
     "sections": "### Sections and problem headings",
+    "instructions": "### Question instructions",
+    "languages": "### Multiple languages",
     "formatting": "### Formatting questions",
     "pictures": "#### Pictures",
     "math": "#### Mathematics",

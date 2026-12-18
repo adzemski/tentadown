@@ -94,7 +94,8 @@ def remap_ids(value, ids):
 
 
 def normalized_attrs(node, ids, omit=()):
-    return tuple(sorted((key, remap_ids(value, ids)) for key, value in node.attrib.items()
+    return tuple(sorted((key, value if key.startswith(ITEM_NS + "label-lang-") else remap_ids(value, ids))
+                        for key, value in node.attrib.items()
                         if key not in omit))
 
 
@@ -141,6 +142,8 @@ def body_events(package, path, body, ids):
         name = tag(node)
         if node.tag != QTI + name:
             raise ValueError(f"{path}: unexpected body namespace: {node.tag}")
+        if "lang" in node.attrib:
+            events.append(("translation", name, node.get("lang"), compact(node.get("style"))))
         if name == "div" and node.get("class") == "question-main-illustration":
             main = True
         if name == "img":
@@ -225,9 +228,17 @@ def item_points(root):
     body = required(root, "itemBody")
     maximum = root.findtext(f"{QTI}templateDeclaration[@identifier='SCORE_ALL_CORRECT']/"
                             f"{QTI}defaultValue/{QTI}value", default="").strip()
-    if (not maximum and root.get(ITEM_NS + "objectType") == "content_question_qti2_text_entry"
-            and len(list(body.iter(QTI + "textEntryInteraction"))) == 1):
-        # Native Text Entry leaves the all-correct override empty and caps the score here.
+    control = {
+        "content_question_qti2_text_entry": "textEntryInteraction",
+        "content_question_qti2_text_entry_numeric": "textEntryInteraction",
+        "content_question_qti2_multiple_choice": "choiceInteraction",
+    }.get(root.get(ITEM_NS + "objectType"))
+    fields = list(body.iter(QTI + control)) if control else []
+    langs = body.get(ITEM_NS + "supportedLanguages", "").split(",")
+    translated = (control == "textEntryInteraction" and len(fields) == len(langs)
+                  and len({field.attrib.get("responseIdentifier") for field in fields}) == 1)
+    if not maximum and (len(fields) == 1 or translated):
+        # Native per-answer scoring leaves the all-correct override empty.
         maximum = root.findtext(
             f"{QTI}responseProcessing/{QTI}responseCondition[@{ITEM_NS}type='max_score_upper_bound']/"
             f"{QTI}responseIf/{QTI}setOutcomeValue[@identifier='SCORE']/{QTI}baseValue",

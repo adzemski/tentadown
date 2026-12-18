@@ -6,6 +6,9 @@ on a single question type, use a command such as `tentadown guide numeric`.
 
 - Use the actual exam filename in place of `exam.md` in the commands below.
   Preserve existing question IDs and give each new question a unique ID.
+- For multilingual exams, read `tentadown guide languages`. Keep one heading
+  and answer key per question. Check that the alternatives correspond in
+  every language and that each version has the intended answer field.
 - For a review in chat, leave the file unchanged. Check that each question
   is clear, idiomatic and answerable with the information students have.
   Verify the keys, including how numeric tolerances handle rounding and

@@ -40,7 +40,8 @@ These Inspera question types and variants have no Tentadown equivalent. Availabi
 | Numeric answers, manually graded questions, documents and acknowledgements | A full exam exported by Tentadown matched the original QTI package. The tests cover numeric tolerances and section totals. | No preview result recorded here. |
 | Graded True/False | Local tests check both answer keys, points and field placement. | Native question type and marks still need confirmation. |
 | Text Entry | Scoring was compared with a native two-answer export. Local tests cover accepted answers, case and spacing. | No preview result recorded here. |
-| Import from QTI | Synthetic question sets cover all ten item types, rich prompts, scoring and resources. Tests also vary package paths and native space matching. | No native export tested with the importer yet. |
+| Import from QTI | Synthetic question sets cover all ten item types, rich prompts, scoring and resources. Three native Swedish–English exports passed import, re-export and comparison. | No preview result recorded for the rebuilt sets. |
+| [Multiple languages](README.md#multiple-languages) | Native exports include translated Multiple Choice and Text Entry, an English-only numeric field and a Swedish-only essay. Synthetic tests cover three languages and all ten types. | Check language switching and marks in Preview. |
 | Tables and author-only notes | Tests check table structure and spacing, omission of notes and rejection of unclosed fences. | No preview result recorded here. |
 
 The tests inspect generated files and evaluate scoring rules locally. Record results from Inspera separately, including which question set and settings were used.
@@ -114,6 +115,19 @@ The instructor confirmed the three cases below in GU DISA. For a repeat check, u
 | Exact selection, A and C correct | A + C earns 4. A alone, all three options and a blank each earn 0. |
 | Partial credit, A and C correct, −1 for B, at most two selections | A + C earns 4. A alone earns 2. A + B earns 1. B alone and a blank each earn 0. The third selection is blocked. |
 
+### Question instructions
+
+The [Markdown instruction setting](README.md#question-instructions) maps to the QTI prompt on choice and extended text controls. The native examples confirm the Multiple Choice and Essay mappings. [QTI 2.2](https://www.imsglobal.org/question/qtiv2p2p4/QTIv2p2p4-ASI-InformationModelv1p0/imsqtiv2p2p4_asi_v1p0_InfoModelv1p0.html) defines inline text entries without child elements. For these, documents and acknowledgements, preserve the instruction as a visible `p.tentadown-instruction` after the main illustration. Keep the confirmation statement in its own prompt. Test language overrides, answer placement and marks in Preview.
+
+### Multiple languages
+
+The three local reference sets contained 1, 3 and 5 items worth 1, 12 and 14 points respectively. Keep the ZIPs and their editable imports outside version control. The [bilingual example](examples/bilingual.md) is a separate synthetic exam.
+
+- Preserve the assessment language order and each item's own default and supported languages. The order can differ between items. A document carries these on its wrapper.
+- [`qti_body.py`](src/tentadown/qti_body.py) separates and combines language blocks. Native translated paragraphs precede the default text and use `lang` and `display: none`. Inline fields repeat with a shared response ID. Choice questions have one control with translated prompt and option labels in `inspera:label-lang-*` attributes.
+- The native single-choice example maps one option to full credit. The numeric example has an empty hint map and stores the per-field weight directly under `defaultValue`. Both leave `SCORE_ALL_CORRECT` empty and supply a score cap. Import verifies the complete scoring tree before saving.
+- Preview both languages, then switch after entering an answer. Confirm the selected alternative or text survives, each accepted text answer works and the total counts each question once. Bilingual numeric fields, manual controls, binary labels, documents and multiple response still need independent native examples.
+
 ### Graded True/False
 
 Use two items with different point values and opposite answer keys. Check that the correct answer earns each item's maximum, wrong and blank answers earn zero, and Author identifies both items as True/False.
@@ -144,4 +158,3 @@ For the [speed units example](README.md#automatically-graded-text-entry), try `K
 ## Deferred features
 
 - **Grader notes and rubrics.** The exporter rejects `.marking` blocks. Collect a native rubric export before designing a grader-only mapping. Existing `author-only` content stays in the source.
-- **Multilingual questions.** The reference exam and True/False example use English. The exporter writes one `lang` per exam. A future format could share an item ID, interaction structure and maximum score across translations while varying the prompt and answer alternatives. Count the item once in points reports. See [Inspera’s translation guide](https://support.inspera.com/hc/en-us/articles/360039391491-How-to-translate-a-Question-set).
