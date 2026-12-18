@@ -2,13 +2,13 @@
 
 Write an exam in a plain text file, check the points and turn it into a ZIP you can import into Inspera (DISA). You can also [start from an existing Inspera question set](#starting-from-an-existing-exam). Tentadown works locally on your computer.
 
-[One-time setup](#one-time-setup) · [Practice exam](#your-first-exam) · [Start a new exam](#starting-a-new-exam) · [Start from an existing exam](#starting-from-an-existing-exam) · [Writing with AI](#writing-with-ai) · [Markdown format](#markdown-format) · [Commands](#command-reference) · [Troubleshooting](#troubleshooting)
+[One-time setup](#one-time-setup) · [Practice exam](#your-first-exam) · [Start a new blank exam](#starting-a-new-blank-exam) · [Start from an existing exam](#starting-from-an-existing-exam) · [Writing with AI](#writing-with-ai) · [Markdown format](#markdown-format) · [Commands](#command-reference) · [Troubleshooting](#troubleshooting)
 
 ## Your first exam
 
 ### Create a practice exam
 
-After [installing Tentadown](#one-time-setup), make an empty folder for practice. In a terminal, run [`tentadown cd`](#cd) and select that folder. Copy the command it prints, paste it into the same terminal and press **Enter**. Then run the command below.
+After [installing Tentadown](#one-time-setup), create an empty folder for practice. In your terminal, navigate to that folder and run the command below. If you’re unfamiliar with terminal navigation, you can [choose the folder in a dialog](#choose-a-folder-in-a-dialog).
 
 ```sh
 tentadown example
@@ -76,7 +76,7 @@ The [city tour exam](examples/city-tour.md) uses all ten question types. Student
 
 <img src="examples/figures/city-map.png" width="420" alt="City tour map showing the museum, library, railway station and town hall around a crossroads">
 
-[Open a terminal](#open-a-terminal-in-any-folder) in the `examples` folder inside the Tentadown folder and run these commands.
+In your terminal, navigate to the `examples` folder inside the downloaded Tentadown folder and run these commands.
 
 ```sh
 tentadown check city-tour.md
@@ -89,22 +89,38 @@ Look for a total of 25 points and a file called **city-tour.qti.zip**. If you co
 
 Save each exam as a **plain text file** with the `.md` extension, for example `exam.md`.
 
-For your own exam, [start a new exam](#starting-a-new-exam) or [import an existing one](#starting-from-an-existing-exam), then open `exam.md`.
+For your own exam, [start a new blank exam](#starting-a-new-blank-exam) or [import an existing one](#starting-from-an-existing-exam), then open `exam.md`.
 
 - **Windows — Notepad.** Right-click the file and choose **Open with → Notepad**. If the headings appear in large type and you cannot see the `#` marks, switch to [Markdown syntax in the View menu](https://blogs.windows.com/windows-insider/2025/05/30/text-formatting-in-notepad-begin-rolling-out-to-windows-insiders/). Save edits with **Ctrl + S**. For a new file, choose **File → Save As**, set **Save as type** to **All files** and enter `exam.md`.
 - **macOS — TextEdit.** Control-click the file in Finder and choose **Open With → TextEdit**. Save edits with **Command + S**. For a new file, choose **Format → Make Plain Text** if available, then save as `exam.md`. If asked which ending to keep, choose **.md**. If TextEdit changes the straight quotes or the three dashes, turn off **Smart Quotes** and **Smart Dashes** under **Edit → Substitutions**. See [TextEdit settings](https://support.apple.com/guide/textedit/txted1063/mac).
 - **Linux.** Open the file in your usual text editor, such as GNOME Text Editor or Kate. Save with **Ctrl + S**.
 - **Optional on all three systems — [Visual Studio Code](https://code.visualstudio.com/).** Choose **File → Open File** to edit an exam or **File → New Text File** and save as `exam.md`. Its [Markdown preview](https://code.visualstudio.com/docs/languages/markdown) is useful for checking lists, tables and pictures. Use Inspera’s preview to try the answer fields and scoring.
 
-## Starting a new exam
+## Starting a new blank exam
 
-After [installation](#one-time-setup), [open a terminal](#open-a-terminal-in-any-folder) in your course folder or use [`tentadown cd`](#cd) to switch to it. Choose a name for the exam folder, for example `midterm`. For a clean start, run the command below. To include [examples for inline completions](#getting-better-inline-completions), add `--with-examples` when you create the folder.
+Start here if you want to write an exam from scratch. Tentadown sets up the folder and the basic exam structure so you can write your first question without deleting any practice questions.
+
+After [installation](#one-time-setup), navigate to your course folder in the terminal. If you’re unsure how, [choose the folder in a dialog](#choose-a-folder-in-a-dialog).
+
+Choose **one** of the commands below. Both create an exam folder named `midterm`. Replace `midterm` with your preferred folder name or omit it to use the current folder.
+
+**Blank exam**
 
 ```sh
 tentadown init midterm
 ```
 
-If you're already in the folder where you want to write, run `tentadown init` instead. Tentadown creates the following files and folders.
+**Blank exam with examples for AI-assisted completions**
+
+```sh
+tentadown init midterm --with-examples
+```
+
+If you use [AI-assisted inline completions](#getting-better-inline-completions), examples in the same file can help your editor suggest how to format answer fields, assign points and mark correct answers as you type.
+
+The examples appear in an [author-only block](#author-only-notes) at the end of `exam.md`. They don’t affect the point total or appear in the exported exam.
+
+Both commands create the following files and folders.
 
 | Inside the exam folder | What goes there |
 | --- | --- |
@@ -114,9 +130,9 @@ If you're already in the folder where you want to write, run `tentadown init` in
 | `AGENTS.md` | Instructions for an optional [AI assistant](#writing-with-ai). You can ignore this file when writing on your own. |
 
 1. Open `exam.md` in a [text editor](#create-and-edit-text-files). Change the title, language and instructions. Leave `format: tentadown` in place to identify the file.
-2. Leave a blank line after the instructions and add your first problem. Try a [numeric question](#numeric-answers) or choose another [question type](#question-types-at-a-glance). For an example in the terminal, run `tentadown guide numeric`.
+2. Leave a blank line after the instructions and add your first problem. If you included examples, write above the author-only block. Try a [numeric question](#numeric-answers) or choose another [question type](#question-types-at-a-glance). For an example in the terminal, run `tentadown guide numeric`.
 3. Set `total-points` to the intended maximum for the exam. Save the file.
-4. Switch to the new exam folder with `cd midterm` or [`tentadown cd`](#cd). If you created the exam in the current folder, stay there. Run the following commands.
+4. In your terminal, navigate to the new exam folder (for example, `cd midterm`). If you created the exam in the current folder, stay there. Run the following commands.
 
 ```sh
 tentadown questions exam.md
@@ -128,7 +144,9 @@ Review the question list and point total. The [export](#export-for-inspera) crea
 
 ## Starting from an existing exam
 
-If your exam is already in Inspera (DISA), you can turn its question set into editable Markdown. After [installing Tentadown](#one-time-setup), make an empty folder for the exam. Skip `tentadown init` because the import creates `exam.md` for you.
+Start here if you want to revise an exam you already have in Inspera (DISA). Tentadown converts the question set into a Markdown file that you can edit and export back to Inspera.
+
+After [installing Tentadown](#one-time-setup), make an empty folder for the exam. Skip `tentadown init` because the import creates `exam.md` for you.
 
 ### Export the question set from Inspera
 
@@ -140,7 +158,7 @@ If **Export to QTI** is missing, your institution may need to enable it. See [In
 
 ### Import the ZIP into Markdown
 
-In a terminal, run [`tentadown cd`](#cd) and select the folder containing the ZIP. Copy the command it prints, paste it into the same terminal and press **Enter**. Then run the following command.
+In your terminal, navigate to the folder containing the ZIP and run the command below. If you’re unsure how to get there, [choose the folder in a dialog](#choose-a-folder-in-a-dialog).
 
 ```sh
 tentadown import -o exam.md
@@ -180,7 +198,7 @@ Start a new session if your assistant hasn't picked up the skill. See [Install o
 
 ### Getting better inline completions
 
-If your editor suggests text as you type, nearby examples can help it follow Tentadown syntax. Add `--with-examples` when you start a new exam or [import a question set](#import-from-qti). Choose the command that fits your starting point.
+If your editor suggests text as you type, nearby examples can help it follow Tentadown syntax. Add `--with-examples` when you [start a new blank exam](#starting-a-new-blank-exam) or [import a question set](#import-from-qti). Choose the command that fits your starting point.
 
 ```sh
 tentadown init midterm --with-examples
@@ -553,7 +571,7 @@ pandoc --version
 tentadown doctor
 ```
 
-The message **Tentadown is ready.** means you can skip installation and [start a new exam](#starting-a-new-exam) or [import an existing one](#starting-from-an-existing-exam). To get a newer version, [follow the update instructions](#update-or-remove-tentadown).
+The message **Tentadown is ready.** means you can skip installation and [start a new blank exam](#starting-a-new-blank-exam) or [import an existing one](#starting-from-an-existing-exam). To get a newer version, [follow the update instructions](#update-or-remove-tentadown).
 
 - If `uv --version` prints a version number, you already have [uv](https://docs.astral.sh/uv/guides/tools/). It installs Tentadown and manages Python for you. You can leave existing Python or Miniconda installations in place.
 - If the first line of `pandoc --version` starts with `pandoc 3.`, you already have the required version of [Pandoc](https://pandoc.org/installing.html), which reads the Markdown files.
@@ -590,21 +608,9 @@ If you already have a copy of the repository on your computer, use that folder a
 
 ### 3. Install the Tentadown command
 
-**Open a new terminal inside the extracted folder from step 2.** Opening the folder in your file manager leaves the terminal from step 1 in its original location.
+**In your terminal, navigate to the extracted folder from step 2.** If you’re unsure how, [open a terminal directly in that folder](#open-a-terminal-in-any-folder).
 
-#### Open a terminal in any folder
-
-Use these steps in the extracted Tentadown folder now and in your exam folder after setup.
-
-| System | How to open a terminal in a folder |
-| --- | --- |
-| Windows | In File Explorer, click the address bar at the top, type `powershell` and press **Enter**. |
-| macOS | In Finder, choose **View → Show Path Bar** if needed. Control-click the folder at the bottom of the window and choose **Open in Terminal** or **Services → New Terminal at Folder**. |
-| Linux | In your file manager, right-click an empty area of the folder and choose **Open in Terminal**. The wording varies by desktop. |
-
-#### Check the folder and install
-
-In the new terminal, run this command to list the contents of the current folder.
+Run this command to list the contents of the current folder.
 
 ```sh
 ls
@@ -633,13 +639,12 @@ You should see the Python and Pandoc versions followed by **Tentadown is ready.*
 
 ## Command reference
 
-[Open a terminal](#open-a-terminal-in-any-folder) in your exam folder or use [`tentadown cd`](#cd) to switch to it. You can also use paths such as `"Course A/exam.md"`. Put quotation marks around names with spaces. Run `tentadown --help` for the command list or add `--help` to any command, for example `tentadown export --help`.
+The examples below assume you’re in your exam folder. You can also use paths such as `"Course A/exam.md"`. Put quotation marks around names with spaces. Run `tentadown --help` for the command list or add `--help` to any command, for example `tentadown export --help`.
 
 | Command | Use it to |
 | --- | --- |
-| [`tentadown cd`](#cd) | Pick a folder and get the command to switch to it. |
 | [`tentadown doctor`](#doctor) | Check the installation. |
-| [`tentadown init midterm`](#init) | Start a new exam folder. |
+| [`tentadown init midterm`](#init) | Create a folder for a new blank exam. |
 | [`tentadown guide`](#guide) | Read the Markdown reference offline. |
 | [`tentadown install-skill`](#install-or-update-a-skill) | Give an AI agent guidance for writing exams. |
 | [`tentadown example`](#example) | Create a practice exam. |
@@ -648,24 +653,13 @@ You should see the Python and Pandoc versions followed by **Tentadown is ready.*
 | [`tentadown export exam.md`](#export-for-inspera) | Make an Inspera QTI 2.2 ZIP. |
 | [`tentadown import original.zip`](#import-from-qti) | Turn an Inspera question set into editable text. |
 | [`tentadown compare original.zip exam.qti.zip`](#compare-two-question-sets) | Check a new export against the original. |
+| [`tentadown cd`](#choose-a-folder-in-a-dialog) | Choose a folder in a dialog and get the command to switch to it. |
 
 For `example`, `export` and `import`, use `-o` or `--output` followed by a filename to choose where to save the result. Tentadown creates missing parent folders. A relative output path starts in the terminal’s current folder.
 
 For `export` and `import`, you can omit the input filename. Tentadown looks in the current folder only. If exactly one file matches, it asks you to confirm that file. If none or several match, run the command again with the filename.
 
 **Both commands ask separately before replacing an existing output file**, even when you specify the input or use `-o`. At each prompt, type `y` or `yes` and press **Enter** to continue. Press **Enter** alone to cancel.
-
-### Cd
-
-After installing Tentadown, you can choose a folder without typing its path.
-
-1. In Terminal or Windows PowerShell, run `tentadown cd`.
-2. Choose the folder in the dialog. For an existing exam, select the folder containing your Markdown file.
-3. Copy the entire command Tentadown prints, including any quotation marks. Paste it into the same terminal and press **Enter**. This is the step that changes the folder.
-
-On macOS and Linux, the command starts with `cd`, for example `cd '/Users/alex/Course A'` on a Mac. In Windows PowerShell you might see `Set-Location -LiteralPath 'C:\Users\Alex\Course A'`. Use the line printed on your computer. Run `ls` to check which files are there.
-
-Cancelling the dialog leaves you where you started. If your Python installation lacks Tkinter or the dialog cannot open, [open a terminal directly in the folder](#open-a-terminal-in-any-folder). All other Tentadown commands work without Tkinter.
 
 ### Doctor
 
@@ -683,7 +677,7 @@ tentadown init "Autumn midterm"
 tentadown init "Spring midterm" --with-examples
 ```
 
-[Start an exam](#starting-a-new-exam) in the current folder or a named folder. Tentadown creates missing folders and keeps existing pictures and handouts. If `exam.md` or `AGENTS.md` already exists, choose another folder. Use `--with-examples` to include [sample questions for writing and inline completions](#getting-better-inline-completions).
+[Start a new blank exam](#starting-a-new-blank-exam) in the current folder or a named folder. Tentadown creates missing folders and keeps existing pictures and handouts. If `exam.md` or `AGENTS.md` already exists, choose another folder. Use `--with-examples` to include [sample questions for writing and inline completions](#getting-better-inline-completions).
 
 ### Guide
 
@@ -792,6 +786,18 @@ If you deliberately renamed the exam, give its new title with `--expected-title`
 tentadown compare original.zip exam.qti.zip --expected-title "Revised exam"
 ```
 
+### Choose a folder in a dialog
+
+After [installing Tentadown](#one-time-setup), you can use `tentadown cd` to switch folders without typing the path.
+
+1. In your terminal, run `tentadown cd`.
+2. Select the folder you want to work in.
+3. Copy the entire command Tentadown prints, including any quotation marks. Paste it into the same terminal and press **Enter**. This step changes the folder.
+
+On macOS and Linux the command starts with `cd`. In Windows PowerShell it starts with `Set-Location -LiteralPath`. Run `ls` to check which files are in the folder.
+
+Cancelling the dialog leaves you where you started. If your Python installation lacks Tkinter or the dialog cannot open, [open a terminal directly in the folder](#open-a-terminal-in-any-folder). All other Tentadown commands work without Tkinter.
+
 ### Reports and exit codes for scripts
 
 `questions` and `check` write JSON to standard output. Point values are decimal strings to preserve fractional marks. Diagnostics go to standard error. All commands return 0 on success. A command-line usage error returns 2.
@@ -813,9 +819,19 @@ tentadown compare original.zip exam.qti.zip --expected-title "Revised exam"
 | Tentadown cannot read the header or question settings. | Check that the file is plain text. Use three ordinary hyphens (`---`) and straight quotes (`points="2"`). In TextEdit, check **Edit → Substitutions**. |
 | You see a decoding error or letters such as å, ä and ö look wrong. | Tentadown reads UTF-8 text. Open the original in an editor that shows the letters correctly, then save a copy with **UTF-8** selected as the encoding. |
 
+### Open a terminal in any folder
+
+Open the folder in your file manager, then follow the instructions for your system. This works even before you install Tentadown.
+
+| System | How to open a terminal in a folder |
+| --- | --- |
+| Windows | In File Explorer, click the address bar at the top, type `powershell` and press **Enter**. |
+| macOS | In Finder, choose **View → Show Path Bar** if needed. Control-click the folder at the bottom of the window and choose **Open in Terminal** or **Services → New Terminal at Folder**. |
+| Linux | In your file manager, right-click an empty area of the folder and choose **Open in Terminal**. The wording varies by desktop. |
+
 ## Update or remove Tentadown
 
-To update, [download and extract the latest copy](#2-download-and-extract-tentadown) or update your Git checkout. [Open a terminal inside that updated folder](#3-install-the-tentadown-command). Check that `ls` shows `pyproject.toml` and `src`, then run the commands below. The final dot tells uv which copy to install. If you used `--no-managed-python` during setup, use that option again in place of `--managed-python` below.
+To update, [download and extract the latest copy](#2-download-and-extract-tentadown) or update your Git checkout. In your terminal, navigate to the updated folder. Check that `ls` shows `pyproject.toml` and `src`, then run the commands below. The final dot tells uv which copy to install. If you used `--no-managed-python` during setup, use that option again in place of `--managed-python` below.
 
 ```sh
 uv tool install --reinstall --managed-python --python 3.12 .
