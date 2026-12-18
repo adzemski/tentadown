@@ -9,18 +9,18 @@ from typing import Optional
 TITLE = "Choose a folder for Tentadown"
 
 
-def choose_folder() -> Optional[Path]:
+def choose_folder(*, title=TITLE, fallback="Open a terminal in the folder instead.") -> Optional[Path]:
     """Return the chosen absolute directory, or None if the user cancelled."""
-    # Only this command needs Python's optional Tk support.
+    # Only load Python's optional Tk support when opening a dialog.
     try:
         from tkinter import filedialog, TclError
     except ImportError as exc:
-        raise ValueError("Tkinter is unavailable. Open a terminal in the folder instead.") from exc
+        raise ValueError(f"Tkinter is unavailable. {fallback}") from exc
 
     try:
-        selected = filedialog.askdirectory(title=TITLE, mustexist=True)
+        selected = filedialog.askdirectory(title=title, mustexist=True)
     except TclError as exc:
-        raise ValueError("Could not open the folder dialog. Open a terminal in the folder instead.") from exc
+        raise ValueError(f"Could not open the folder dialog. {fallback}") from exc
     if not selected:
         return None
     if any(ord(c) < 32 or 127 <= ord(c) <= 159 or c in "\u2028\u2029" for c in selected):

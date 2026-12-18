@@ -75,12 +75,13 @@ The [uv build backend](https://docs.astral.sh/uv/concepts/build-backend/) writes
 
 ### Check the folder picker
 
-On Windows, macOS and Linux, `tentadown cd` uses `tkinter.filedialog.askdirectory`. Only the command printed for the shell differs. The automated tests simulate the dialog, so check the window on each desktop when changing the picker.
+On Windows, macOS and Linux, `tentadown cd` and the custom folder option in `tentadown install-skill` share `tkinter.filedialog.askdirectory`. The automated tests simulate the dialog, so check the window on each desktop when changing the picker.
 
 1. Run `uv run --locked tentadown cd` in PowerShell on Windows or a terminal on macOS or Linux. The picker should open in front of the terminal with focus.
 2. Drag the picker by its title bar before clicking anything else. It should stay open.
 3. Choose a folder with spaces and an apostrophe in its name. Paste the printed command, press **Enter** and run `pwd` to verify the path.
 4. Run the picker again and click **Cancel**. Check that Tentadown prints no command and the working folder stays the same.
+5. With a temporary home directory, run `uv run --locked tentadown install-skill`. Choose the custom folder option and select an empty test folder. Check that the installer creates `tentadown/SKILL.md` inside it.
 
 ### Compare with a native export
 

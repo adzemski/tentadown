@@ -187,14 +187,15 @@ You can also ask for a review in chat.
 
 **Optional one-time setup.** The Tentadown skill helps your agent write and review exams across projects. During a review, it guides your agent to check for unclear wording, missing information, incorrect point totals and errors in answer keys or rounding allowances. It also helps with Markdown syntax and adding sample answers or suggested grading matrices to [author-only notes](#author-only-notes).
 
-Run the command for your agent from any folder.
+Run this command from any folder.
 
-| Agent | Command |
-| --- | --- |
-| Codex | `tentadown install-skill` |
-| GitHub Copilot | `tentadown install-skill --agent copilot` |
+```sh
+tentadown install-skill
+```
 
-Start a new session if your assistant hasn't picked up the skill. See [Install or update a skill](#install-or-update-a-skill) for the file locations and how to remove it.
+Enter the number for **Codex**, **GitHub Copilot** or **Claude Code**. For another agent, choose its skills folder in the dialog. Press **Enter** without typing anything to cancel.
+
+Start a new session if your assistant hasn't picked up the skill. See [Install or update a skill](#install-or-update-a-skill) for the file locations, commands that skip the menu and how to remove the skill.
 
 ### Getting better inline completions
 
@@ -646,7 +647,7 @@ The examples below assume you’re in your exam folder. You can also use paths s
 | [`tentadown doctor`](#doctor) | Check the installation. |
 | [`tentadown init midterm`](#init) | Create a folder for a new blank exam. |
 | [`tentadown guide`](#guide) | Read the Markdown reference offline. |
-| [`tentadown install-skill`](#install-or-update-a-skill) | Give an AI agent guidance for writing exams. |
+| [`tentadown install-skill`](#install-or-update-a-skill) | Choose where to install the skill for writing and reviewing exams. |
 | [`tentadown example`](#example) | Create a practice exam. |
 | [`tentadown questions exam.md`](#questions) | List problems and their maximum points. |
 | [`tentadown check exam.md`](#check) | Compare the sum of points with the header. |
@@ -691,14 +692,20 @@ Read the [Markdown format](#markdown-format) and instructions for checking and e
 
 ### Install or update a skill
 
-The [skill](#working-with-an-ai-agent) is optional. The installer copies a single file to your [agent's personal skill folder](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference) and prints its location. Here `~` means your home folder.
+Run `tentadown install-skill` to choose an agent or browse for a skills folder. The installer saves the [skill](#working-with-an-ai-agent) as `tentadown/SKILL.md` inside that folder and prints the file location.
+
+To skip the menu, specify the agent or the folder directly. Here `~` means your home folder.
 
 | Command | File |
 | --- | --- |
-| `tentadown install-skill` or `tentadown install-skill --agent codex` | `~/.agents/skills/tentadown/SKILL.md` |
+| `tentadown install-skill --agent codex` | `~/.agents/skills/tentadown/SKILL.md` |
 | `tentadown install-skill --agent copilot` | `~/.copilot/skills/tentadown/SKILL.md` |
+| `tentadown install-skill --agent claude` | `~/.claude/skills/tentadown/SKILL.md` |
+| `tentadown install-skill --skills-dir "My Agent/skills"` | `My Agent/skills/tentadown/SKILL.md` |
 
-After [updating Tentadown](#update-or-remove-tentadown), repeat the command for your agent. If the file has changed, back up any edits you want to keep, then append `--force` to replace it. To remove the skill, delete only the `SKILL.md` file listed for that agent. Your exam folders keep their own `AGENTS.md` files.
+For another agent, replace `My Agent/skills` with the folder where that agent looks for skills. You can also use `--skills-dir` if the folder dialog is unavailable.
+
+After [updating Tentadown](#update-or-remove-tentadown), run the installer again with the same destination. If the file has changed, back up any edits you want to keep, then append `--force` to replace it. To remove the skill, delete only the installed `SKILL.md` file. Your exam folders keep their own `AGENTS.md` files.
 
 ### Example
 
@@ -796,7 +803,7 @@ After [installing Tentadown](#one-time-setup), you can use `tentadown cd` to swi
 
 On macOS and Linux the command starts with `cd`. In Windows PowerShell it starts with `Set-Location -LiteralPath`. Run `ls` to check which files are in the folder.
 
-Cancelling the dialog leaves you where you started. If your Python installation lacks Tkinter or the dialog cannot open, [open a terminal directly in the folder](#open-a-terminal-in-any-folder). All other Tentadown commands work without Tkinter.
+Cancelling the dialog leaves you where you started. If your Python installation lacks Tkinter or the dialog cannot open, [open a terminal directly in the folder](#open-a-terminal-in-any-folder). Only the folder dialogs need Tkinter.
 
 ### Reports and exit codes for scripts
 
