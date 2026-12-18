@@ -509,55 +509,62 @@ The `questions`, `check` and `export` commands skip the whole block, including h
 
 ## One-time setup
 
-Install Tentadown once for your user account on each computer. Then you can open a terminal in **any exam folder** and run commands such as `tentadown check "exam.md"`. You can keep your exams in separate course folders, including folders in Dropbox or OneDrive.
+Install Tentadown once for your user account on each computer. **Run the installation command inside the folder you extract from the Tentadown ZIP.** After setup, work in your own course or exam folders. You can keep them in Dropbox or OneDrive.
 
-### 1. Install uv and Pandoc 3
+### 1. Check what is already installed
 
-Stay online during setup. [uv](https://docs.astral.sh/uv/guides/tools/) installs Tentadown and handles Python for you. [Pandoc](https://pandoc.org/installing.html) reads the Markdown files. You can leave any existing Python or Miniconda installation in place.
+**Any folder works for these checks.** On Windows, open **PowerShell** from the Start menu. On macOS, press **Command + Space**, type **Terminal** and press **Return**. On Linux, open **Terminal**.
 
-Follow the instructions for your operating system. Copy one command at a time and press **Enter** after each one.
-
-**Windows** — Open the Start menu, search for **PowerShell** and open it. Run these commands.
-
-```powershell
-winget install --id astral-sh.uv -e
-winget install --id JohnMacFarlane.Pandoc -e
-```
-
-If Windows cannot find `winget`, use the [Windows instructions for uv](https://docs.astral.sh/uv/getting-started/installation/#standalone-installer) and the [Pandoc Windows installer](https://pandoc.org/installing.html#windows) (`.msi`).
-
-**macOS** — Press **Command + Space**, type **Terminal** and press **Return**. If you have Homebrew, run this command.
+Run each command separately, pressing **Enter** after each one. If a command isn't found, continue with the next one.
 
 ```sh
-brew install uv pandoc
+uv --version
+pandoc --version
+tentadown doctor
 ```
 
-Without Homebrew, use the [standalone uv installer](https://docs.astral.sh/uv/getting-started/installation/#standalone-installer) and the [Pandoc macOS installer](https://pandoc.org/installing.html#macos) (`.pkg`).
+The message **Tentadown is ready.** means you can skip installation and [start an exam](#starting-a-new-exam). To get a newer version, [follow the update instructions](#update-or-remove-tentadown).
 
-**Linux** — Open Terminal and run the [uv installer](https://docs.astral.sh/uv/getting-started/installation/#standalone-installer).
+- If `uv --version` prints a version number, you already have [uv](https://docs.astral.sh/uv/guides/tools/). It installs Tentadown and manages Python for you. You can leave existing Python or Miniconda installations in place.
+- If the first line of `pandoc --version` starts with `pandoc 3.`, you already have the required version of [Pandoc](https://pandoc.org/installing.html), which reads the Markdown files.
+- If both tools are ready but the terminal cannot find `tentadown`, run `uv tool list`. If Tentadown is missing, continue to [step 2](#2-download-and-extract-tentadown). If it's listed, run `uv tool update-shell`, quit the terminal application and go to [step 4](#4-check-the-installation).
+
+#### Install only missing tools
+
+Stay online during setup. Use only the commands you need, from any folder.
+
+| System | If uv is missing | If Pandoc is missing |
+| --- | --- | --- |
+| Windows | `winget install --id astral-sh.uv -e` | `winget install --id JohnMacFarlane.Pandoc -e` |
+| macOS with Homebrew | `brew install uv` | `brew install pandoc` |
+
+Without `winget` or Homebrew, use the [standalone uv installer](https://docs.astral.sh/uv/getting-started/installation/#standalone-installer) or the Pandoc installer for [Windows](https://pandoc.org/installing.html#windows) or [macOS](https://pandoc.org/installing.html#macos).
+
+**Linux** — If Pandoc is missing, install Pandoc 3 through your distribution's software manager or follow the [Linux instructions](https://pandoc.org/installing.html#linux). If uv is missing, run the [uv installer](https://docs.astral.sh/uv/getting-started/installation/#standalone-installer).
 
 ```sh
 curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-Install Pandoc 3 through your distribution’s software manager. If it only offers an older version, follow the [Pandoc Linux instructions](https://pandoc.org/installing.html#linux).
+**On all systems**, if you have an older version of Pandoc, update it to version 3 using the same method you used to install it.
 
-**On all systems**, close the terminal application and open it again. Check that both commands print a version number. The first line from Pandoc should start with `pandoc 3.`.
+Quit the terminal application, reopen it and repeat the [checks above](#1-check-what-is-already-installed). If Tentadown was already installed and now reports that it's ready, you're done.
 
-```sh
-uv --version
-pandoc --version
-```
+### 2. Download and extract Tentadown
 
-### 2. Open a terminal in the Tentadown folder
+If you already have a copy of the repository on your computer, use that folder and skip to step 3. Otherwise, download the project files. You don't need to install Git.
 
-If you already have the Tentadown folder, use it. Otherwise, on GitHub choose **Code → Download ZIP** at the top of the project page and extract the Tentadown ZIP. On Windows, right-click the ZIP and choose **Extract All**.
+1. Open the [Tentadown repository on GitHub](https://github.com/adzemski/tentadown) and choose **Code → Download ZIP**, or [download the ZIP directly](https://github.com/adzemski/tentadown/archive/refs/heads/main.zip).
+2. Find `tentadown-main.zip` in your Downloads folder. On Windows, right-click it and choose **Extract All**. On macOS, double-click it if your browser hasn't already extracted it. On Linux, right-click and choose **Extract Here**.
+3. Open the extracted folder, usually called `tentadown-main`. Look for **`pyproject.toml`, `README.md` and the `src` folder together**. If you see another `tentadown-main` folder inside, open that one.
 
-Find the folder containing `pyproject.toml`, `README.md` and the `src` folder together. You may need to open a second folder inside the first one.
+### 3. Install the Tentadown command
+
+**Open a new terminal inside the extracted folder from step 2.** Opening the folder in your file manager leaves the terminal from step 1 in its original location.
 
 #### Open a terminal in any folder
 
-A terminal is a window where you type commands. Use the Tentadown folder for installation. After setup, use the same steps in the folder containing your exam.
+Use these steps in the extracted Tentadown folder now and in your exam folder after setup.
 
 | System | How to open a terminal in a folder |
 | --- | --- |
@@ -565,9 +572,17 @@ A terminal is a window where you type commands. Use the Tentadown folder for ins
 | macOS | In Finder, choose **View → Show Path Bar** if needed. Control-click the folder at the bottom of the window and choose **Open in Terminal** or **Services → New Terminal at Folder**. |
 | Linux | In your file manager, right-click an empty area of the folder and choose **Open in Terminal**. The wording varies by desktop. |
 
-### 3. Install the Tentadown command
+#### Check the folder and install
 
-Run both commands from the Tentadown folder. **Include the final dot** on the first line. It tells uv to install the project in the current folder.
+In the new terminal, run this command to list the contents of the current folder.
+
+```sh
+ls
+```
+
+Check that the list includes `pyproject.toml`, `README.md` and `src`. If any are missing, go back to [step 2](#2-download-and-extract-tentadown).
+
+**In that same terminal**, run the following commands one at a time. Include the final dot on the first line. It tells uv to install the project in the current folder.
 
 ```sh
 uv tool install --managed-python --python 3.12 .
@@ -578,7 +593,7 @@ The first command sets up a separate copy of Tentadown using Python 3.12. The se
 
 ### 4. Check the installation
 
-Open a new terminal in your Documents folder or an exam folder, away from the Tentadown folder. Run this command.
+Open a new terminal **outside the downloaded folder**, for example in your Documents folder or a course folder. Run this command.
 
 ```sh
 tentadown doctor
@@ -734,8 +749,8 @@ tentadown compare original.zip exam.qti.zip --expected-title "Revised exam"
 
 | What happened | What to do |
 | --- | --- |
-| The terminal cannot find `uv` or `pandoc`, or Pandoc reports version 2. | Revisit [step 1](#1-install-uv-and-pandoc-3) for the affected program. Restart the terminal application and check the versions again. |
-| The install command cannot find a Python project. | Run `ls` to list the current folder. If you cannot see `pyproject.toml` and `src`, [open the correct folder](#2-open-a-terminal-in-the-tentadown-folder). Include the dot at the end of the install command. |
+| The terminal cannot find `uv` or `pandoc`, or Pandoc reports version 2. | Revisit [step 1](#1-check-what-is-already-installed) for the affected program. Restart the terminal application and check the versions again. |
+| The install command cannot find a Python project. | [Open a terminal inside the extracted folder](#3-install-the-tentadown-command) and run `ls`. Look for `pyproject.toml` and `src`. Include the dot at the end of the install command. |
 | Your network blocks Python downloads and you already have Python 3.12. | In step 3, use `uv tool install --no-managed-python --python 3.12 .` for the first command. Keep that Python installation on your computer. |
 | The terminal cannot find `tentadown`. | Run `uv tool list`. If Tentadown is missing, repeat [step 3](#3-install-the-tentadown-command). If it is listed, run `uv tool update-shell`, quit the terminal application and reopen it. |
 | Tentadown cannot find the exam file. | Run `ls` in the terminal. Check the folder, spelling and file extension. Put the complete filename in double quotes, including any spaces. |
@@ -745,7 +760,7 @@ tentadown compare original.zip exam.qti.zip --expected-title "Revised exam"
 
 ## Update or remove Tentadown
 
-To update, [open a terminal in the new Tentadown folder](#2-open-a-terminal-in-the-tentadown-folder) after downloading and extracting the new version. The installed command keeps using the old copy until you reinstall it. If you used `--no-managed-python` during setup, use that option again in place of `--managed-python` below.
+To update, [download and extract the latest copy](#2-download-and-extract-tentadown) or update your Git checkout. [Open a terminal inside that updated folder](#3-install-the-tentadown-command). Check that `ls` shows `pyproject.toml` and `src`, then run the commands below. The final dot tells uv which copy to install. If you used `--no-managed-python` during setup, use that option again in place of `--managed-python` below.
 
 ```sh
 uv tool install --reinstall --managed-python --python 3.12 .
