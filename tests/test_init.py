@@ -63,7 +63,7 @@ class InitTest(unittest.TestCase):
         samples = block[block.index("## "):]
         exam.write_text(source.replace("total-points: 0", "total-points: 9") + "\n" + samples,
                         encoding="utf-8")
-        self.run_ok("export", exam)
+        self.run_ok("export", exam, "-o", project / "active.zip")
         active = json.loads(self.run_ok("questions", exam))
         self.assertEqual({q["type"] for q in active},
                          {"document", "numeric", "text-entry", "multiple-choice",

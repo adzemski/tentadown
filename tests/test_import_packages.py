@@ -101,3 +101,13 @@ Which name? {{answer}}
         self.assertEqual(run_cli("import", self.archive).returncode, 1)
         self.assertFalse(self.output.exists())
         self.assertEqual((folder / "asset-1.png").read_bytes(), b"existing")
+
+    def test_confirmed_reimport_keeps_previous_attachments(self):
+        self.assertEqual(run_cli("import", self.archive).returncode, 0)
+        prior = self.directory / "exam-assets" / "asset-1.png"
+        prior.write_bytes(b"local edit")
+        result = run_cli("import", self.archive, answers="yes\n")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(prior.read_bytes(), b"local edit")
+        self.assertIn("exam-assets-2/asset-1.png", self.output.read_text(encoding="utf-8"))
+        self.assertEqual((self.directory / "exam-assets-2" / "asset-1.png").read_bytes(), PNG)

@@ -4,17 +4,18 @@ This folder contains a Tentadown Markdown exam for Inspera (DISA).
 Run `tentadown guide` before drafting or editing questions. For details
 on a single question type, use a command such as `tentadown guide numeric`.
 
-- Work in `exam.md`. Preserve existing question IDs and give each new
-  question a unique ID.
+- Use the actual exam filename in place of `exam.md` in the commands below.
+  Preserve existing question IDs and give each new question a unique ID.
 - For a review in chat, leave the file unchanged. Check that each question
   is clear, idiomatic and answerable with the information students have.
   Verify the keys, including how numeric tolerances handle rounding and
   plausible mistakes.
-- Put images in `figures/` and attachments in `handouts/`. Use paths relative
+- Keep imported files in their existing asset folder. In a new exam, use
+  `figures/` for images and `handouts/` for attachments. Use paths relative
   to the exam file.
 - Keep solutions and reminders in fenced `author-only` blocks. Questions
   inside those blocks are examples or drafts and do not reach students.
   Keep the Markdown and exported ZIP private. Both can contain answers.
 - Run `tentadown check exam.md` to check the points. After editing,
   validate settings and assets with `tentadown export exam.md -o draft.qti.zip`.
-  Export overwrites its output, so choose an unused filename.
+  Choose an unused filename to avoid an overwrite prompt.

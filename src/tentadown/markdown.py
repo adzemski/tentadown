@@ -134,6 +134,23 @@ def run_pandoc(*args, text=""):
     return run.stdout
 
 
+def has_format_marker(source: Path):
+    """Look only in the opening YAML block, never in examples in the body."""
+    try:
+        with source.open(encoding="utf-8-sig") as file:
+            if file.readline().rstrip() != "---":
+                return False
+            marked = False
+            for line in file:
+                if line.rstrip() in ("---", "..."):
+                    return marked
+                if re.fullmatch(r'''format:[ \t]+(["']?)tentadown\1(?:[ \t]+#.*)?''', line.rstrip()):
+                    marked = True
+    except (OSError, UnicodeError):
+        pass
+    return False
+
+
 def read_exam(source: Path):
     markdown = without_author_notes(source.read_text(encoding="utf-8"))
     doc = json.loads(run_pandoc("-f", READER, "-t", "json", text=markdown))

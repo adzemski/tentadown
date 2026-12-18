@@ -5,21 +5,48 @@ import json
 from pathlib import Path
 import re
 from tempfile import TemporaryDirectory
-from zipfile import ZipFile
+from xml.etree import ElementTree as ET
+from zipfile import BadZipFile, ZipFile
+import zlib
 
-from .compare import Package, compare, required, resolve, tag
+from .compare import CP, Package, compare, required, resolve, tag
 from .exporter import TEST_EXT, export_exam
 from .import_items import read_item
 from .import_prompt import PromptWriter, escape
+from .initialize import exam_markdown, write_exam_files
 from .points import sum_points
 from .qti_items import maximum_points, qti
 
 
+def is_question_set(source):
+    """Inspect only the manifest during discovery. Validate the selected ZIP on import."""
+    try:
+        with ZipFile(source) as archive, archive.open("imsmanifest.xml") as file:
+            manifest = ET.parse(file)
+            tests = manifest.findall(f"{CP}resources/{CP}resource[@type='imsqti_test_xmlv2p2']")
+            return len(tests) == 1
+    except (OSError, BadZipFile, LookupError, RuntimeError, ValueError, ET.ParseError, zlib.error):
+        return False
+
+
+def markdown_path(source):
+    stem = source.stem
+    if stem.lower().endswith(".qti"):
+        stem = stem[:-4]
+    return source.with_name(stem + ".md")
+
+
 class ImportedAssets:
-    def __init__(self, package, output):
+    def __init__(self, package, output, overwrite):
         self.package = package
         stem = re.sub(r"[^A-Za-z0-9-]+", "-", output.stem).strip("-") or "exam"
         self.folder = stem + "-assets"
+        # Consent to replace Markdown never extends to the original attachments.
+        if overwrite:
+            number = 1
+            while (output.parent / self.folder).exists() or (output.parent / self.folder).is_symlink():
+                number += 1
+                self.folder = f"{stem}-assets-{number}"
         self.paths = {}
         self.files = {}
 
@@ -132,7 +159,7 @@ def verify(package, markdown, assets):
             raise ValueError("Cannot reproduce this question set in Markdown. " + errors[0])
 
 
-def save(output, markdown, assets):
+def save(output, markdown, assets, overwrite):
     output.parent.mkdir(parents=True, exist_ok=True)
     # Exclusive creation protects existing exams, including dangling symlinks.
     with ExitStack() as cleanup:
@@ -145,28 +172,26 @@ def save(output, markdown, assets):
             with path.open("xb") as file:
                 cleanup.callback(path.unlink)
                 file.write(data)
-        with output.open("x", encoding="utf-8", newline="\n") as file:
-            cleanup.callback(output.unlink)
-            file.write(markdown)
+        write_exam_files(output, markdown, overwrite=overwrite)
         cleanup.pop_all()
 
 
-def import_exam(source: Path, output=None) -> str:
-    """Write a new Markdown file and any assets, after a round-trip check."""
+def import_exam(source: Path, output=None, *, overwrite=False, with_examples=False) -> str:
+    """Write the Markdown file and any assets after a round-trip check."""
     if output is None:
-        stem = source.stem
-        if stem.lower().endswith(".qti"):
-            stem = stem[:-4]
-        output = source.with_name(stem + ".md")
-    if output.exists() or output.is_symlink():
+        output = markdown_path(source)
+    if source.resolve() == output.resolve():
+        raise ValueError("Use different paths for the input ZIP and Markdown file")
+    if output.is_symlink() or (output.exists() and not overwrite):
         raise ValueError(f"{output} already exists. Choose a new path with -o")
     with ZipFile(source) as archive:
         package = Package(archive, strict=False)
-        assets = ImportedAssets(package, output)
+        assets = ImportedAssets(package, output, overwrite)
         markdown, sections, items, total = to_markdown(package, assets)
+        markdown = exam_markdown(markdown, with_examples=with_examples)
         folder = output.parent / assets.folder
         if assets.files and (folder.exists() or folder.is_symlink()):
             raise ValueError(f"{folder} already exists. Choose a new path with -o")
         verify(package, markdown, assets)
-    save(output, markdown, assets)
+    save(output, markdown, assets, overwrite)
     return f"{output} — {sections} sections, {items} items, {total:f} marks, {len(assets.files)} assets"

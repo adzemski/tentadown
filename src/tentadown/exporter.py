@@ -3,7 +3,6 @@ from decimal import InvalidOperation
 import hashlib
 from pathlib import Path
 import re
-import tempfile
 from urllib.parse import urlsplit
 import uuid
 import xml.etree.ElementTree as ET
@@ -11,6 +10,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 from .points import check_total, question_points
 from .markdown import Prompt, QTI, q, read_exam
+from .output import output_file
 from .qti_items import CHOICE_KINDS, build_item
 
 CP = "http://www.imsglobal.org/xsd/imscp_v1p1"
@@ -92,7 +92,7 @@ def exam_resources(test, records, assets, manifest_resource):
                 ET.SubElement(res, q(name)).text = row[key]
 
 
-def export_exam(source: Path, output: Path, *, read_asset=None) -> str:
+def export_exam(source: Path, output: Path, *, read_asset=None, overwrite=False) -> str:
     """Write a QTI ZIP and return a summary of the packaged exam."""
     if source.resolve() == output.resolve():
         raise ValueError("Use different paths for the Markdown and output ZIP")
@@ -151,16 +151,9 @@ def export_exam(source: Path, output: Path, *, read_asset=None) -> str:
     ET.register_namespace("imsmd", LOM)
     ET.register_namespace("imsqti", QTI_METADATA)
     members["imsmanifest.xml"] = serialize(manifest, CP)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=output.parent, suffix=".tmp", delete=False) as tmp:
-        tmp_path = Path(tmp.name)
-    try:
-        with ZipFile(tmp_path, "w") as archive:
-            for name in ["imsmanifest.xml", *sorted(members.keys() - {"imsmanifest.xml"})]:
-                entry = ZipInfo(name)
-                entry.external_attr = 0o100644 << 16
-                archive.writestr(entry, members[name], compress_type=ZIP_DEFLATED)
-        tmp_path.replace(output)
-    finally:
-        tmp_path.unlink(missing_ok=True)
+    with output_file(output, overwrite=overwrite) as stream, ZipFile(stream, "w") as archive:
+        for name in ["imsmanifest.xml", *sorted(members.keys() - {"imsmanifest.xml"})]:
+            entry = ZipInfo(name)
+            entry.external_attr = 0o100644 << 16
+            archive.writestr(entry, members[name], compress_type=ZIP_DEFLATED)
     return f"{output} — {len(sections)} sections, {sum(len(s.items) for s in sections)} items, {total} marks"

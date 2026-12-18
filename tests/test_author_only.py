@@ -42,7 +42,7 @@ class AuthorOnlyTest(unittest.TestCase):
         self.source.write_text("\n\n".join(filter(None, blocks)) + "\n", encoding="utf-8")
 
     def outputs(self):
-        exported = run_cli("export", self.source, "-o", self.output)
+        exported = run_cli("export", self.source, "-o", self.output, answers="y\n")
         self.assertEqual(exported.returncode, 0, exported.stderr)
         questions = run_cli("questions", self.source)
         total = run_cli("check", self.source)

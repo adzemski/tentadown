@@ -12,11 +12,11 @@ QTI = "{http://www.imsglobal.org/xsd/imsqti_v2p2}"
 INSPERA = "{http://www.inspera.no/qti}"
 
 
-def run_cli(*args):
+def run_cli(*args, answers=""):
     """Run the same module entry point on the interpreter running the tests."""
     return subprocess.run(
         [sys.executable, "-m", "tentadown", *map(str, args)],
-        capture_output=True, encoding="utf-8",
+        input=answers, capture_output=True, encoding="utf-8",
     )
 
 

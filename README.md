@@ -68,7 +68,7 @@ tentadown export example.md
 
 You now have two files. Keep **example.md** for editing. Upload **example.qti.zip** to Inspera using **Import QTI → Create new (Skapa ny)**. Leave the ZIP intact. In **Preview → Check answer**, try entering 5 for Mean and choosing 4 for Median. After the change above, the two answers should earn 4 points together.
 
-**Keep both files private.** They contain the answer key. Each time you edit the text file, save it and export again to replace the ZIP. To keep an earlier ZIP, [choose a new output name](#export-for-inspera).
+**Keep both files private.** They contain the answer key. After editing the text file, save it and export again. Type `y` when asked to replace the ZIP, or [choose a new output name](#export-for-inspera) to keep both versions.
 
 ### Try the city tour
 
@@ -124,13 +124,13 @@ tentadown check exam.md
 tentadown export exam.md
 ```
 
-Review the question list and point total. The [export](#export-for-inspera) creates `exam.qti.zip` beside `exam.md` and replaces any earlier ZIP with that name. Keep both files private.
+Review the question list and point total. The [export](#export-for-inspera) creates `exam.qti.zip` beside `exam.md` and asks before replacing an earlier ZIP. Keep both files private.
 
 ## Writing with AI
 
 ### Working with an AI agent
 
-Open the exam folder you created with `tentadown init` in your assistant. Agents that read `AGENTS.md` can see how to write and check a Tentadown exam even without a skill installed. Try asking for help entering a question.
+After running `tentadown init` or `tentadown import`, open the folder containing the Markdown exam in your assistant. Agents that read `AGENTS.md` can see how to write and check a Tentadown exam even without a skill installed. Try asking for help entering a question.
 
 > Add this question to exam.md as a two-point numeric problem. Include the graph in figures/trip.png and put the answer box before the unit.
 
@@ -151,13 +151,14 @@ Start a new session if your assistant hasn't picked up the skill. See [Install o
 
 ### Getting better inline completions
 
-If your editor suggests text as you type, nearby examples can help it follow Tentadown syntax. To start a new exam with examples, use this command **instead of** the plain `init` command.
+If your editor suggests text as you type, nearby examples can help it follow Tentadown syntax. Add `--with-examples` when you start a new exam or [import a question set](#import-from-qti). Choose the command that fits your starting point.
 
 ```sh
 tentadown init midterm --with-examples
+tentadown import original.zip --with-examples
 ```
 
-The examples appear at the end of `exam.md` in an [author-only block](#author-only-notes). Copy a question **outside** the block to use it, give it a unique ID and adjust the points. Questions left inside the block contribute no points and stay out of the ZIP. You can delete the entire block once you have enough examples of your own.
+The examples appear at the end of the Markdown file in an [author-only block](#author-only-notes). Copy a question **outside** the block to use it, give it a unique ID and adjust the points. Questions left inside the block contribute no points and stay out of the ZIP. You can delete the entire block once you have enough examples of your own.
 
 For an existing exam, try keeping the [city tour exam](examples/city-tour.md) open in another tab. It shows all ten question types.
 
@@ -214,7 +215,7 @@ Use the field names exactly as shown. Put a space after each colon and copy the 
 
 | Field | Required? | Value and default |
 | --- | --- | --- |
-| `format` | No | Use `tentadown` to identify the Markdown format. Tentadown adds it when creating or importing an exam. Older files without it still work. |
+| `format` | No | Tentadown adds `format: tentadown` when creating or importing an exam so `tentadown export` can find it. For older files without this field, give the filename explicitly. |
 | `title` | Yes | A nonempty plain text name for the question set. |
 | `lang` | No | One language for the whole exam, for example `sv-SE` for Swedish. Defaults to `en-US`. |
 | `total-points` | No | The intended maximum for the exam, zero or greater. Use a decimal point for fractions, such as `12.5`. Omit it to leave the total undeclared. A declared total must match before export. |
@@ -620,6 +621,10 @@ You should see the Python and Pandoc versions followed by **Tentadown is ready.*
 
 For `example`, `export` and `import`, use `-o` or `--output` followed by a filename to choose where to save the result. Tentadown creates missing parent folders. A relative output path starts in the terminal’s current folder.
 
+For `export` and `import`, you can omit the input filename. Tentadown looks in the current folder only. If exactly one file matches, it asks you to confirm that file. If none or several match, run the command again with the filename.
+
+**Both commands ask separately before replacing an existing output file**, even when you specify the input or use `-o`. At each prompt, type `y` or `yes` and press **Enter** to continue. Press **Enter** alone to cancel.
+
 ### Doctor
 
 ```sh
@@ -698,7 +703,9 @@ Both points commands work before you add the pictures and attachments. A matchin
 tentadown export exam.md
 ```
 
-Writes `exam.qti.zip` beside the input file and reports the section, item and point totals. Local pictures and attachments travel inside the ZIP. **Export replaces any existing file at the output path.** To keep an earlier ZIP, choose a different name.
+If the current folder contains just one `.md` file with `format: tentadown` in its opening header, you can run `tentadown export` and confirm the suggested file.
+
+Export writes `exam.qti.zip` beside `exam.md` and reports the section, item and point totals. Local pictures and attachments travel inside the ZIP. Tentadown asks before replacing an existing ZIP. To keep an earlier ZIP, choose a different name.
 
 ```sh
 tentadown export exam.md -o "exports/revised.qti.zip"
@@ -708,15 +715,20 @@ In Inspera, choose **Import QTI → Create new (Skapa ny)** and select the ZIP. 
 
 ### Import from QTI
 
-In Inspera, export a **question set** as **QTI 2.2** with **Include Inspera namespaces and content** enabled. Save the ZIP intact. If it is named `original.zip`, run this command in its folder.
+In Inspera, export a **question set** as **QTI 2.2** with **Include Inspera namespaces and content** enabled. Save the ZIP intact. If it is the only QTI 2.2 question set ZIP in the current folder, run `tentadown import` and confirm the suggested file. Both `original.zip` and `original.qti.zip` produce `original.md` beside the ZIP.
+
+To specify both filenames, use a command like this one.
 
 ```sh
 tentadown import original.zip -o exam.md
 ```
 
-Edit `exam.md` in your [text editor](#create-and-edit-text-files). If the question set includes pictures or attachments, keep the new `exam-assets` folder next to the file. Web links stay as links.
+Edit `exam.md` in your [text editor](#create-and-edit-text-files). If the question set includes pictures or attachments, keep the new asset folder beside the file. Web links stay as links.
 
-- **Names.** Without `-o`, either `original.zip` or `original.qti.zip` produces `original.md` beside the ZIP. Import refuses to replace a text file or an existing folder it needs for attachments. If your original is named `original.qti.zip`, choose a different output name when exporting your edits.
+Import creates `AGENTS.md` beside the Markdown file using the same instructions as `tentadown init`. If `AGENTS.md` already exists, import leaves it unchanged. Add `--with-examples` to include [sample questions for inline completions](#getting-better-inline-completions).
+
+- **Existing files.** Import asks before replacing a Markdown file. Replacing it discards any edits and author-only notes that the ZIP cannot restore.
+- **Attachments.** For `exam.md`, import normally creates `exam-assets`. If this folder exists and you confirm replacement of `exam.md`, import creates a fresh folder such as `exam-assets-2`. The old folder stays intact. If you're creating a new Markdown file and its asset folder already exists, import stops. Choose a new name with `-o`, for example `-o revised.md`.
 - **Supported exams.** Import expects a single language, one test part and the [question types](#question-types-at-a-glance) and scoring rules described above. Standalone question banks, other QTI versions and custom scoring rules are unsupported.
 - **Verification.** Before saving, Tentadown exports the text to a temporary ZIP and [compares it with the original](#compare-two-question-sets). If it cannot reproduce the question set, it stops and reports the problem.
 - **What changes.** Problems receive fresh identifiers such as `q1` and `q2`. A numeric tolerance becomes inclusive `answer-min` and `answer-max` bounds. The text may look different even when the question set matches. Author-only notes are absent from the ZIP.
@@ -744,6 +756,7 @@ tentadown compare original.zip exam.qti.zip --expected-title "Revised exam"
 
 - `questions` and `check` return 2 for input errors. `check` returns 1 for `mismatch` or `undeclared`.
 - The other commands return 1 for processing errors. `compare` also returns 1 when the question sets differ.
+- `import` and `export` return 1 if you decline a prompt or standard input ends before confirmation. For unattended use, specify the input file and an unused output path.
 
 ## Troubleshooting
 

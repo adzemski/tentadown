@@ -21,7 +21,7 @@ class ImportTest(unittest.TestCase):
         return result.stdout
 
     def rebuild(self, original, imported):
-        rebuilt = self.directory / "rebuilt.zip"
+        rebuilt = imported.with_suffix(".rebuilt.zip")
         self.cli("export", imported, "-o", rebuilt)
         self.cli("compare", original, rebuilt)
         report = json.loads(self.cli("check", imported))

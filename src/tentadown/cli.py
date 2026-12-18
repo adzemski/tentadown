@@ -10,9 +10,9 @@ from zipfile import BadZipFile
 from .compare import compare_files
 from .exporter import export_exam
 from .guide import add_guide_command
-from .importer import import_exam
-from .initialize import add_init_command
-from .markdown import read_exam, run_pandoc
+from .importer import import_exam, is_question_set, markdown_path
+from .initialize import add_examples_option, add_init_command
+from .markdown import has_format_marker, read_exam, run_pandoc
 from .points import check_total, question_points
 from .skill import add_skill_command
 
@@ -73,13 +73,49 @@ def report_points(args):
     return code
 
 
-def export_zip(args):
-    print(export_exam(args.markdown, args.output or args.markdown.with_suffix(".qti.zip")))
-    return 0
+def confirm(question):
+    print(f"{question} [y/N] ", end="", file=sys.stderr, flush=True)
+    try:
+        answer = input()
+    except (EOFError, KeyboardInterrupt):
+        answer = ""
+    if answer.strip().lower() not in ("y", "yes"):
+        raise ValueError("Cancelled")
 
 
-def import_zip(args):
-    print(import_exam(args.source, args.output))
+def choose_source(command):
+    if command == "export":
+        suffix, matches, description = ".md", has_format_marker, "Markdown exam with 'format: tentadown'"
+    else:
+        suffix, matches, description = ".zip", is_question_set, "QTI 2.2 question set ZIP"
+    candidates = sorted(path for path in Path(".").iterdir()
+                        if path.suffix.lower() == suffix and path.is_file() and matches(path))
+    if not candidates:
+        raise ValueError(f"No {description} found in this folder. Specify the input file by name.")
+    if len(candidates) > 1:
+        names = ", ".join(path.name for path in candidates)
+        raise ValueError(f"Multiple matches: {names}. Specify the input file by name.")
+    source, = candidates
+    confirm(f"{command.capitalize()} '{source}'?")
+    return source
+
+
+def convert(args):
+    source = args.source or choose_source(args.command)
+    exporting = args.command == "export"
+    output = args.output or (source.with_suffix(".qti.zip") if exporting else markdown_path(source))
+    overwrite = output.exists()
+    if output.is_symlink() or (overwrite and not output.is_file()):
+        raise ValueError(f"Cannot replace {output}. Choose a new file with -o")
+    if overwrite:
+        if source.samefile(output):
+            raise ValueError("Use different paths for the input and output files")
+        warning = "" if exporting else " Any edits and author-only notes will be lost."
+        confirm(f"'{output}' already exists.{warning} Overwrite it?")
+    if exporting:
+        print(export_exam(source, output, overwrite=overwrite))
+    else:
+        print(import_exam(source, output, overwrite=overwrite, with_examples=args.with_examples))
     return 0
 
 
@@ -142,17 +178,23 @@ def main(argv=None):
 
     add_points_commands(commands)
 
-    export = commands.add_parser("export", help="Convert a Markdown exam to an Inspera QTI 2.2 ZIP")
-    export.add_argument("markdown", type=Path, help="Markdown exam file")
+    overwrite_help = "Tentadown asks before replacing an existing output file."
+    export = commands.add_parser("export", help="Convert a Markdown exam to an Inspera QTI 2.2 ZIP",
+                                 epilog=overwrite_help)
+    export.add_argument("source", nargs="?", type=Path, metavar="markdown",
+                        help="omit to confirm the only .md with 'format: tentadown' in this folder")
     export.add_argument("-o", "--output", type=Path,
                         help="output ZIP (default: .qti.zip beside the Markdown file)")
-    export.set_defaults(handler=export_zip)
+    export.set_defaults(handler=convert)
 
-    load = commands.add_parser("import", help="Convert an Inspera QTI 2.2 question set to Markdown")
-    load.add_argument("source", type=Path, help="Inspera QTI 2.2 ZIP")
+    load = commands.add_parser("import", help="Convert an Inspera QTI 2.2 question set to Markdown",
+                               epilog=overwrite_help)
+    load.add_argument("source", nargs="?", type=Path,
+                      help="omit to confirm the only QTI 2.2 question set ZIP in this folder")
     load.add_argument("-o", "--output", type=Path,
-                      help="new Markdown file (default: replace .qti.zip or .zip with .md)")
-    load.set_defaults(handler=import_zip)
+                      help="Markdown file (default: replace .qti.zip or .zip with .md)")
+    add_examples_option(load)
+    load.set_defaults(handler=convert)
 
     compare = commands.add_parser("compare", help="Compare an original QTI ZIP with a new export")
     compare.add_argument("reference", type=Path, help="original Inspera QTI ZIP")

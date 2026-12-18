@@ -25,15 +25,15 @@ class FormatTest(unittest.TestCase):
         return result.stdout
 
     def test_marker_preserves_reports_and_export(self):
-        def outputs():
-            self.cli("export", self.source)
+        def outputs(output):
+            self.cli("export", self.source, "-o", output)
             return (self.cli("questions", self.source), self.cli("check", self.source),
-                    self.source.with_suffix(".qti.zip").read_bytes())
+                    output.read_bytes())
 
         self.write_exam()
-        baseline = outputs()
+        baseline = outputs(self.source.with_name("unmarked.zip"))
         self.write_exam("format: tentadown\n")
-        self.assertEqual(outputs(), baseline)
+        self.assertEqual(outputs(self.source.with_name("marked.zip")), baseline)
 
     def test_import_adds_marker_and_round_trips(self):
         self.write_exam()
