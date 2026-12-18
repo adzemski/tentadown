@@ -343,7 +343,7 @@ lang: [sv-SE, en-US]
 total-points: 2
 ---
 
-# Data
+# Del 1 / Section 1
 
 ## Mean {#mean .numeric points="2" answer="5"}
 
@@ -357,7 +357,9 @@ The mean of 2, 4 and 9 is {{answer}}.
 ```
 
 - **Languages per question.** By default, every question needs one block for every listed language. For an English-only question, add `lang="en-US"` to its `##` heading and write the text normally without blocks. To change the default or use a subset, put the codes in the heading, for example `lang="en-US,sv-SE"`. Each must appear in the exam header.
-- **Shared settings.** Titles, resources, points and grading settings apply across languages. Use the same main illustration in every version. Inline pictures may differ. Put the answer field in each version where the student should see it.
+- **Section titles.** DISA uses one title per section across all languages. To show both languages, combine them in the same `#` heading as in the example above.
+- **Main pictures.** DISA allows one main picture per question, shared across all languages. Place it once in its own paragraph between the `##` heading and the first language block. Tentadown rejects `{.main}` inside language blocks. For different pictures, use inline images without `.main` in each block, as in the [bilingual example](examples/bilingual.md).
+- **Shared settings.** Exam and question titles, resources, points and grading settings apply across languages. Put the answer field in each version where the student should see it.
 
 Each example below adds one point. If you append all three to the exam above, change the header to `total-points: 5`.
 
@@ -468,6 +470,8 @@ Use the map to find the station.
 ```
 
 This example uses the [city map](examples/figures/city-map.png) from the sample exam. Write a plain text description in square brackets. A picture normally appears where you put it. To place one above the question, add `{.main}` and give it a paragraph of its own. Each problem can have one main picture. To set the size, use `width`, `height` or both, for example `{.main width=480px height=320px}`. Use positive whole numbers of pixels. You can omit `px`. The [multiple-choice question](#multiple-choice) reuses the same path for a main picture.
+
+For a [multilingual question](#multiple-languages), place the main picture before the first language block. Only inline pictures can go inside language blocks.
 
 #### Mathematics
 
