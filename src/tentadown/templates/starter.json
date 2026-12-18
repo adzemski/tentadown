@@ -1,0 +1,38 @@
+{
+  "en": {
+    "title": "Exam",
+    "part": "Part 1",
+    "instructions_title": "Instructions",
+    "instructions": "Read each question carefully.",
+    "note": "Copy a sample question outside this block to use it. Give it a unique ID\nand update total-points in the header. You can delete this whole block.",
+    "speed_title": "Average speed",
+    "speed": "A train covers 120 km in 2 hours. Its average speed is {{answer}} km/h.",
+    "maximum_title": "Vocabulary",
+    "maximum": "The **largest** value in a data set is called its {{answer}}.",
+    "median_title": "Median",
+    "median_instruction": "Select one alternative.",
+    "median": "What is the median of 2, 4 and 9?",
+    "fractions_title": "Fractions",
+    "fractions": "Which fractions equal $0.5$? Select all that apply.",
+    "survey_title": "Survey",
+    "survey": "A school surveys only students who volunteer. Explain one way this\ncould bias the results and suggest an improvement."
+  },
+  "sv": {
+    "title": "Tentamen",
+    "part": "Del 1",
+    "instructions_title": "Instruktioner",
+    "instructions": "Läs varje uppgift noggrant.",
+    "note": "Kopiera en exempeluppgift till en plats utanför det här blocket. Ge uppgiften ett unikt ID\noch uppdatera total-points i början av filen. Du kan ta bort hela blocket.",
+    "speed_title": "Medelhastighet",
+    "speed": "Ett tåg färdas 120 km på 2 timmar. Medelhastigheten är {{answer}} km/h.",
+    "maximum_title": "Begrepp",
+    "maximum": "Det **största** värdet i en datamängd kallas dess {{answer}}.",
+    "median_title": "Median",
+    "median_instruction": "Välj ett alternativ.",
+    "median": "Vad är medianen av 2, 4 och 9?",
+    "fractions_title": "Bråk",
+    "fractions": "Vilka bråk är lika med $0{,}5$? Markera alla som stämmer.",
+    "survey_title": "Enkät",
+    "survey": "En skola låter bara elever som anmäler sig frivilligt delta i en enkät.\nFörklara hur detta kan snedvrida resultatet och föreslå en förbättring."
+  }
+}

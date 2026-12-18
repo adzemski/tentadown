@@ -20,6 +20,9 @@ existing exam and local instructions before editing.
   on the heading or language block. See `tentadown guide instructions`.
 - Start a new exam with `tentadown init` in its folder, or import an existing
   question set with `tentadown import original.zip -o exam.md`.
+  For a new exam, set the languages in order, for example
+  `tentadown init midterm --lang sv-SE en-US`. Both commands accept
+  `--with-examples` for author-only samples matching the exam languages.
 - Use `#` for sections and `##` for problems. Keep existing IDs and give new
   problems unique IDs. For example, a numeric question looks like this.
 

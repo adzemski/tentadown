@@ -1,12 +1,12 @@
 ---
 format: tentadown
-title: Exam
-lang: en-US
+title: $title
+lang: $lang
 total-points: 0
 ---
 
-# Part 1
+# $part
 
-## Instructions {#instructions .document}
+## $instructions_title {#instructions .document}
 
-Read each question carefully.
+$instructions

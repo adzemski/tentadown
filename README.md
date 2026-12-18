@@ -102,13 +102,27 @@ Start here if you want to write an exam from scratch. Tentadown sets up the fold
 
 After [installation](#one-time-setup), navigate to your course folder in the terminal. If you’re unsure how, [choose the folder in a dialog](#choose-a-folder-in-a-dialog).
 
-Choose **one** of the commands below. Both create an exam folder named `midterm`. Replace `midterm` with your preferred folder name or omit it to use the current folder.
+Choose **one** of the commands below. Replace `midterm` with your preferred folder name or omit it to use the current folder. Put the folder name before `--lang`. Without `--lang`, the exam starts in English (`en-US`).
 
 **Blank exam**
 
 ```sh
 tentadown init midterm
 ```
+
+**Blank exam in Swedish**
+
+```sh
+tentadown init midterm --lang sv-SE
+```
+
+**Swedish and English exam with examples**
+
+```sh
+tentadown init midterm --lang sv-SE en-US --with-examples
+```
+
+The first language is the default. For [multiple languages](#multiple-languages), Tentadown creates a block for each language on the instructions page and in every sample question. The question heading and points are shared.
 
 **Blank exam with examples for AI-assisted completions**
 
@@ -120,7 +134,7 @@ If you use [AI-assisted inline completions](#getting-better-inline-completions),
 
 The examples appear in an [author-only block](#author-only-notes) at the end of `exam.md`. They don’t affect the point total or appear in the exported exam.
 
-Both commands create the following files and folders.
+Each command creates the following files and folders.
 
 | Inside the exam folder | What goes there |
 | --- | --- |
@@ -129,7 +143,7 @@ Both commands create the following files and folders.
 | `handouts/` | [Attachments](#files-and-web-links) such as a formula sheet. |
 | `AGENTS.md` | Instructions for an optional [AI assistant](#writing-with-ai). You can ignore this file when writing on your own. |
 
-1. Open `exam.md` in a [text editor](#create-and-edit-text-files). Change the title, language and instructions. Leave `format: tentadown` in place to identify the file.
+1. Open `exam.md` in a [text editor](#create-and-edit-text-files). Edit the title and instructions. Leave `format: tentadown` in place to identify the file.
 2. Leave a blank line after the instructions and add your first problem. If you included examples, write above the author-only block. Try a [numeric question](#numeric-answers) or choose another [question type](#question-types-at-a-glance). For an example in the terminal, run `tentadown guide numeric`.
 3. Set `total-points` to the intended maximum for the exam. Save the file.
 4. In your terminal, navigate to the new exam folder (for example, `cd midterm`). If you created the exam in the current folder, stay there. Run the following commands.
@@ -203,8 +217,11 @@ If your editor suggests text as you type, nearby examples can help it follow Ten
 
 ```sh
 tentadown init midterm --with-examples
+tentadown init midterm --lang sv-SE en-US --with-examples
 tentadown import original.zip --with-examples
 ```
+
+For a new exam, the samples follow `--lang`. For an import, they follow the language list of the whole question set, even if some questions use fewer languages. Single-language samples use ordinary Markdown. For multilingual samples, copy the heading and all its language blocks together.
 
 The examples appear at the end of the Markdown file in an [author-only block](#author-only-notes). Copy a question **outside** the block to use it, give it a unique ID and adjust the points. Questions left inside the block contribute no points and stay out of the ZIP. You can delete the entire block once you have enough examples of your own.
 
@@ -730,8 +747,11 @@ Shows the Python version and location, checks for Pandoc 3 and reports whether t
 ```sh
 tentadown init
 tentadown init "Autumn midterm"
-tentadown init "Spring midterm" --with-examples
+tentadown init "Autumn midterm in Swedish" --lang sv-SE
+tentadown init "Spring midterm" --lang sv-SE en-US --with-examples
 ```
+
+Put the folder before `--lang` (also called `--languages`). Give one or more language codes in order, default first. You can also use `--lang sv-SE,en-US` or `--lang sv-SE --lang en-US`. The default is `en-US`. Swedish and English have built-in starter text. Other language codes get English wording to translate. Tentadown keeps your selected codes.
 
 [Start a new blank exam](#starting-a-new-blank-exam) in the current folder or a named folder. Tentadown creates missing folders and keeps existing pictures and handouts. If `exam.md` or `AGENTS.md` already exists, choose another folder. Use `--with-examples` to include [sample questions for writing and inline completions](#getting-better-inline-completions).
 
@@ -823,7 +843,7 @@ tentadown import original.zip -o exam.md
 
 Edit `exam.md` in your [text editor](#create-and-edit-text-files). If the question set includes pictures or attachments, keep the new asset folder beside the file. Web links stay as links.
 
-Import creates `AGENTS.md` beside the Markdown file using the same instructions as `tentadown init`. If `AGENTS.md` already exists, import leaves it unchanged. Add `--with-examples` to include [sample questions for inline completions](#getting-better-inline-completions).
+Import creates `AGENTS.md` beside the Markdown file using the same instructions as `tentadown init`. If `AGENTS.md` already exists, import leaves it unchanged. Add `--with-examples` to include [sample questions for inline completions](#getting-better-inline-completions) in the language order of the imported exam.
 
 - **Existing files.** Import asks before replacing a Markdown file. Replacing it discards any edits and author-only notes that the ZIP cannot restore.
 - **Attachments.** For `exam.md`, import normally creates `exam-assets`. If this folder exists and you confirm replacement of `exam.md`, import creates a fresh folder such as `exam-assets-2`. The old folder stays intact. If you're creating a new Markdown file and its asset folder already exists, import stops. Choose a new name with `-o`, for example `-o revised.md`.

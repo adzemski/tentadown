@@ -121,6 +121,8 @@ The [Markdown instruction setting](README.md#question-instructions) maps to the 
 
 ### Multiple languages
 
+`init` and `import --with-examples` share the Markdown templates and localized text in [starter.json](src/tentadown/templates/starter.json). Keep `init` independent of Pandoc. Check that the samples export when copied out of the author-only fence and that the untouched block has no effect on the exported exam. Test a mixed question set where the first item uses fewer languages than the assessment.
+
 The three local reference sets contained 1, 3 and 5 items worth 1, 12 and 14 points respectively. Keep the ZIPs and their editable imports outside version control. The [bilingual example](examples/bilingual.md) is a separate synthetic exam.
 
 - Preserve the assessment language order and each item's own default and supported languages. The order can differ between items. A document carries these on its wrapper.

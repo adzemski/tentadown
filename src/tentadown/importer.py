@@ -13,7 +13,7 @@ from .compare import CP, Package, compare, required, resolve, tag
 from .exporter import TEST_EXT, export_exam
 from .import_items import read_item
 from .import_prompt import PromptWriter, escape
-from .initialize import exam_markdown, write_exam_files
+from .initialize import starter_markdown, write_exam_files
 from .points import sum_points
 from .qti_body import (BINARY_LABELS, INSTRUCTION_CLASS, PARAGRAPH_INSTRUCTION,
                        languages, qti, split_bodies)
@@ -152,7 +152,7 @@ def translated_prompt(prompt, variants, instructions):
     return "\n\n".join(parts)
 
 
-def to_markdown(package, assets):
+def to_markdown(package, assets, *, with_examples=False):
     test = package.assessment
     supported = test.get(f"{{{TEST_EXT}}}supportedLanguages")
     if not supported:
@@ -192,7 +192,9 @@ def to_markdown(package, assets):
                 raise ValueError(f"{title} ({path}): {exc}") from exc
     total = sum_points(scores)
     blocks.insert(0, header(package, total, assets, langs))
-    return "\n\n".join(filter(None, blocks)) + "\n", len(sections), len(scores), total
+    markdown = "\n\n".join(filter(None, blocks)) + "\n"
+    markdown = starter_markdown(langs, markdown=markdown, with_examples=with_examples)
+    return markdown, len(sections), len(scores), total
 
 
 def verify(package, markdown, assets):
@@ -237,8 +239,7 @@ def import_exam(source: Path, output=None, *, overwrite=False, with_examples=Fal
     with ZipFile(source) as archive:
         package = Package(archive, strict=False)
         assets = ImportedAssets(package, output, overwrite)
-        markdown, sections, items, total = to_markdown(package, assets)
-        markdown = exam_markdown(markdown, with_examples=with_examples)
+        markdown, sections, items, total = to_markdown(package, assets, with_examples=with_examples)
         folder = output.parent / assets.folder
         if assets.files and (folder.exists() or folder.is_symlink()):
             raise ValueError(f"{folder} already exists. Choose a new path with -o")

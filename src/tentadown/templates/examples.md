@@ -1,35 +1,23 @@
 ```author-only
-Copy a sample question outside this block to use it. Give it a unique ID
-and update total-points in the header. You can delete this whole block.
+$note
 
-## Average speed {#speed .numeric points="2" answer="60"}
+## $speed_title {#speed .numeric points="2" answer="60"}
 
-A train covers 120 km in 2 hours. Its average speed is {{answer}} km/h.
+$speed
 
-## Vocabulary {#maximum .text-entry points="1" answer="maximum"}
+## $maximum_title {#maximum .text-entry points="1" answer="maximum"}
 
-The **largest** value in a data set is called its {{answer}}.
+$maximum
 
-## Median {#median .multiple-choice points="1"}
+## $median_title {#median .multiple-choice points="1"}
 
-What is the median of 2, 4 and 9?
+$median
 
-- [ ] 2
-- [x] 4
-- [ ] 5
+## $fractions_title {#fractions .multiple-response points="2"}
 
-## Fractions {#fractions .multiple-response points="2"}
+$fractions
 
-Which fractions equal $0.5$? Select all that apply.
+## $survey_title {#survey .short-text points="3" input-height="5"}
 
-- [x] $1/2$
-- [ ] $2/5$
-- [x] $3/6$
-
-## Survey {#survey .short-text points="3" input-height="5"}
-
-A school surveys only students who volunteer. Explain one way this
-could bias the results and suggest an improvement.
-
-{{answer}}
+$survey
 ```
