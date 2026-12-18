@@ -140,7 +140,9 @@ def read_exam(source: Path):
     meta = {key: metadata(node) for key, node in doc["meta"].items()}
     if not meta.get("title"):
         raise ValueError("Exam must have a title")
-    unknown = meta.keys() - {"title", "lang", "resources", "total-points"}
+    if "format" in meta and meta["format"] != "tentadown":
+        raise ValueError("Unsupported exam format. Use 'format: tentadown' or omit the field")
+    unknown = meta.keys() - {"format", "title", "lang", "resources", "total-points"}
     if unknown:
         raise ValueError(f"Unknown exam metadata: {', '.join(sorted(unknown))}")
     sections, ids = [], set()

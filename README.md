@@ -2,7 +2,7 @@
 
 Write an exam in a plain text file, check the points and turn it into a ZIP you can import into Inspera (DISA). You can also start with an existing [question set from Inspera](#import-from-qti). Tentadown works locally on your computer.
 
-[One-time setup](#one-time-setup) · [First exam](#your-first-exam) · [City tour](#try-the-city-tour) · [Markdown format](#markdown-format) · [Commands](#command-reference) · [Troubleshooting](#troubleshooting)
+[One-time setup](#one-time-setup) · [Practice exam](#your-first-exam) · [Start a new exam](#starting-a-new-exam) · [Writing with AI](#writing-with-ai) · [Markdown format](#markdown-format) · [Commands](#command-reference) · [Troubleshooting](#troubleshooting)
 
 ## Your first exam
 
@@ -20,6 +20,7 @@ Open the file in Notepad on Windows, TextEdit on Mac or [another text editor](#c
 
 ```markdown
 ---
+format: tentadown
 title: Practice exam
 total-points: 3
 ---
@@ -88,12 +89,85 @@ Look for a total of 25 points and a file called **city-tour.qti.zip**. If you co
 
 Save each exam as a **plain text file** with the `.md` extension, for example `exam.md`.
 
-The easiest way to start your own exam is to run `tentadown example -o "My exam.md"` and edit the new copy. To start with a blank file, use **File → New** in your editor and save it in your exam folder.
+For your own exam, [start a new exam folder](#starting-a-new-exam) and open the `exam.md` file inside it.
 
 - **Windows — Notepad.** Right-click the file and choose **Open with → Notepad**. If the headings appear in large type and you cannot see the `#` marks, switch to [Markdown syntax in the View menu](https://blogs.windows.com/windows-insider/2025/05/30/text-formatting-in-notepad-begin-rolling-out-to-windows-insiders/). Save edits with **Ctrl + S**. For a new file, choose **File → Save As**, set **Save as type** to **All files** and enter `exam.md`.
 - **macOS — TextEdit.** Control-click the file in Finder and choose **Open With → TextEdit**. Save edits with **Command + S**. For a new file, choose **Format → Make Plain Text** if available, then save as `exam.md`. If asked which ending to keep, choose **.md**. If TextEdit changes the straight quotes or the three dashes, turn off **Smart Quotes** and **Smart Dashes** under **Edit → Substitutions**. See [TextEdit settings](https://support.apple.com/guide/textedit/txted1063/mac).
 - **Linux.** Open the file in your usual text editor, such as GNOME Text Editor or Kate. Save with **Ctrl + S**.
 - **Optional on all three systems — [Visual Studio Code](https://code.visualstudio.com/).** Choose **File → Open File** to edit an exam or **File → New Text File** and save as `exam.md`. Its [Markdown preview](https://code.visualstudio.com/docs/languages/markdown) is useful for checking lists, tables and pictures. Use Inspera’s preview to try the answer fields and scoring.
+
+## Starting a new exam
+
+After [installation](#one-time-setup), [open a terminal](#open-a-terminal-in-any-folder) in your course folder. Choose a name for the exam folder, for example `midterm`. For a clean start, run the command below. To include [examples for inline completions](#getting-better-inline-completions), add `--with-examples` when you create the folder.
+
+```sh
+tentadown init midterm
+```
+
+If you're already in the folder where you want to write, run `tentadown init` instead. Tentadown creates the following files and folders.
+
+| Inside the exam folder | What goes there |
+| --- | --- |
+| `exam.md` | Your exam. It starts with a header, one section and a page of instructions worth zero points. |
+| `figures/` | [Pictures](#pictures) you refer to in the questions. |
+| `handouts/` | [Attachments](#files-and-web-links) such as a formula sheet. |
+| `AGENTS.md` | Instructions for an optional [AI assistant](#writing-with-ai). You can ignore this file when writing on your own. |
+
+1. Open `exam.md` in a [text editor](#create-and-edit-text-files). Change the title, language and instructions. Leave `format: tentadown` in place to identify the file.
+2. Leave a blank line after the instructions and add your first problem. Try a [numeric question](#numeric-answers) or choose another [question type](#question-types-at-a-glance). For an example in the terminal, run `tentadown guide numeric`.
+3. Set `total-points` to the intended maximum for the exam. Save the file.
+4. Open a terminal **inside the new exam folder** and run the following commands.
+
+```sh
+tentadown questions exam.md
+tentadown check exam.md
+tentadown export exam.md
+```
+
+Review the question list and point total. The [export](#export-for-inspera) creates `exam.qti.zip` beside `exam.md` and replaces any earlier ZIP with that name. Keep both files private.
+
+## Writing with AI
+
+### Working with an AI agent
+
+Open the exam folder you created with `tentadown init` in your assistant. Agents that read `AGENTS.md` can see how to write and check a Tentadown exam even without a skill installed. Try asking for help entering a question.
+
+> Add this question to exam.md as a two-point numeric problem. Include the graph in figures/trip.png and put the answer box before the unit.
+
+You can also ask for a review in chat.
+
+> Review my exam. Can students answer every question with the information provided? Check the wording, points and answer keys, including the rounding allowances.
+
+If your assistant misses the instructions, ask it to read `AGENTS.md` and run `tentadown guide`. For an assistant without terminal access, you can paste the output of a [guide topic](#guide) into the conversation.
+
+**Optional one-time setup.** A skill gives an agent guidance across projects. It can help with Markdown syntax, check answers and add sample answers or suggested grading matrices to [author-only notes](#author-only-notes). Run the command for your agent from any folder.
+
+| Agent | Command |
+| --- | --- |
+| Codex | `tentadown install-skill` |
+| GitHub Copilot | `tentadown install-skill --agent copilot` |
+
+Start a new session if your assistant hasn't picked up the skill. See [Install or update a skill](#install-or-update-a-skill) for the file locations and how to remove it.
+
+### Getting better inline completions
+
+If your editor suggests text as you type, nearby examples can help it follow Tentadown syntax. To start a new exam with examples, use this command **instead of** the plain `init` command.
+
+```sh
+tentadown init midterm --with-examples
+```
+
+The examples appear at the end of `exam.md` in an [author-only block](#author-only-notes). Copy a question **outside** the block to use it, give it a unique ID and adjust the points. Questions left inside the block contribute no points and stay out of the ZIP. You can delete the entire block once you have enough examples of your own.
+
+For an existing exam, try keeping the [city tour exam](examples/city-tour.md) open in another tab. It shows all ten question types.
+
+Agent instructions and inline completions work differently. For example, GitHub Copilot's [inline suggestions](https://code.visualstudio.com/docs/editing/ai-powered-suggestions) use the current file and other open files. Installing an agent skill won't teach those suggestions the syntax. If you see no suggestions in a Markdown file, check whether they're enabled for Markdown in the Copilot menu.
+
+### Checking AI-generated content
+
+Run `tentadown check exam.md` for the total, then `tentadown export exam.md` to check the question settings, answer fields and files. Solve each problem yourself, review the wording and difficulty, and try correct and incorrect answers in Inspera's **Preview → Check answer**.
+
+**Protect the answer key.** Choose an assistant approved for your exam material. An `author-only` block keeps notes out of the exported exam. An AI tool with access to the Markdown file can still read them.
 
 ## Markdown format
 
@@ -122,6 +196,7 @@ Place the header at the top of the file between two lines of three ordinary hyph
 
 ```yaml
 ---
+format: tentadown
 title: "City tour: afternoon visit"
 lang: en-US
 total-points: 25
@@ -139,6 +214,7 @@ Use the field names exactly as shown. Put a space after each colon and copy the 
 
 | Field | Required? | Value and default |
 | --- | --- | --- |
+| `format` | No | Use `tentadown` to identify the Markdown format. Tentadown adds it when creating or importing an exam. Older files without it still work. |
 | `title` | Yes | A nonempty plain text name for the question set. |
 | `lang` | No | One language for the whole exam, for example `sv-SE` for Swedish. Defaults to `en-US`. |
 | `total-points` | No | The intended maximum for the exam, zero or greater. Use a decimal point for fractions, such as `12.5`. Omit it to leave the total undeclared. A declared total must match before export. |
@@ -234,7 +310,7 @@ Tentadown converts both forms to the same Inspera math format, so check the size
 
 ### Question types in detail
 
-These examples come from the [city tour](examples/city-tour.md). Each can go under a section heading. For questions with a map, copy the [figures folder](examples/figures) alongside your exam file. When adding a problem to the practice exam, give it a fresh identifier and update `total-points`. For automatically graded questions, a correct answer earns the full points and a wrong or blank answer earns zero, except where you enable partial credit.
+These examples come from the [city tour](examples/city-tour.md). Each can go under a section heading. For questions with a map, copy `examples/figures/city-map.png` from the Tentadown source folder into your exam's `figures` folder. When adding a problem, give it a fresh identifier and update `total-points`. For automatically graded questions, a correct answer earns the full points and a wrong or blank answer earns zero, except where you enable partial credit.
 
 #### Document
 
@@ -383,7 +459,7 @@ Use one sentence per route.
 
 Give `points` for manual grading. Optional `input-height` sets the initial height of the plain text box in lines. Use a positive whole number. The box starts at 3 lines by default and expands as students type.
 
-**For all three manually graded types**, the answer field follows the problem text by default. To place it earlier, use a single `{{answer}}` in its own paragraph, as above. Leave the grading key out of the student text.
+**For all three manually graded types**, the answer field follows the problem text by default. To place it earlier, use a single `{{answer}}` in its own paragraph, as in the short text example. Leave the grading key out of the student text.
 
 #### Essay
 
@@ -517,6 +593,9 @@ You should see the Python and Pandoc versions followed by **Tentadown is ready.*
 | Command | Use it to |
 | --- | --- |
 | [`tentadown doctor`](#doctor) | Check the installation. |
+| [`tentadown init midterm`](#init) | Start a new exam folder. |
+| [`tentadown guide`](#guide) | Read the Markdown reference offline. |
+| [`tentadown install-skill`](#install-or-update-a-skill) | Give an AI agent guidance for writing exams. |
 | [`tentadown example`](#example) | Create a practice exam. |
 | [`tentadown questions exam.md`](#questions) | List problems and their maximum points. |
 | [`tentadown check exam.md`](#check) | Compare the sum of points with the header. |
@@ -532,7 +611,38 @@ For `example`, `export` and `import`, use `-o` or `--output` followed by a filen
 tentadown doctor
 ```
 
-Shows the Python version and location, checks for Pandoc 3 and reports whether the installation is ready. You can use `example` and `compare` without Pandoc.
+Shows the Python version and location, checks for Pandoc 3 and reports whether the installation is ready. You can use `init`, `guide`, `install-skill`, `example` and `compare` without Pandoc.
+
+### Init
+
+```sh
+tentadown init
+tentadown init "Autumn midterm"
+tentadown init "Spring midterm" --with-examples
+```
+
+[Start an exam](#starting-a-new-exam) in the current folder or a named folder. Tentadown creates missing folders and keeps existing pictures and handouts. If `exam.md` or `AGENTS.md` already exists, choose another folder. Use `--with-examples` to include [sample questions for writing and inline completions](#getting-better-inline-completions).
+
+### Guide
+
+```sh
+tentadown guide
+tentadown guide multiple-response
+tentadown guide resources
+```
+
+Read the [Markdown format](#markdown-format) and instructions for checking and exporting exams in your terminal. For a single topic, use a question type without the leading dot, or choose `header`, `resources`, `sections`, `formatting`, `pictures`, `math` or `author-only`. Run `tentadown guide --help` for the full list.
+
+### Install or update a skill
+
+The [skill](#working-with-an-ai-agent) is optional. The installer copies a single file to your [agent's personal skill folder](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference) and prints its location. Here `~` means your home folder.
+
+| Command | File |
+| --- | --- |
+| `tentadown install-skill` or `tentadown install-skill --agent codex` | `~/.agents/skills/tentadown/SKILL.md` |
+| `tentadown install-skill --agent copilot` | `~/.copilot/skills/tentadown/SKILL.md` |
+
+After [updating Tentadown](#update-or-remove-tentadown), repeat the command for your agent. If the file has changed, back up any edits you want to keep, then append `--force` to replace it. To remove the skill, delete only the `SKILL.md` file listed for that agent. Your exam folders keep their own `AGENTS.md` files.
 
 ### Example
 
@@ -629,7 +739,7 @@ tentadown compare original.zip exam.qti.zip --expected-title "Revised exam"
 | Your network blocks Python downloads and you already have Python 3.12. | In step 3, use `uv tool install --no-managed-python --python 3.12 .` for the first command. Keep that Python installation on your computer. |
 | The terminal cannot find `tentadown`. | Run `uv tool list`. If Tentadown is missing, repeat [step 3](#3-install-the-tentadown-command). If it is listed, run `uv tool update-shell`, quit the terminal application and reopen it. |
 | Tentadown cannot find the exam file. | Run `ls` in the terminal. Check the folder, spelling and file extension. Put the complete filename in double quotes, including any spaces. |
-| `example` is missing from `tentadown --help`. | [Update the installed command](#update-or-remove-tentadown) from the current project folder. |
+| A command such as `init` is missing from `tentadown --help`, or you see `Unknown exam metadata: format`. | Older versions cannot read `format: tentadown`. [Update the installed command](#update-or-remove-tentadown) from the current project folder. |
 | Tentadown cannot read the header or question settings. | Check that the file is plain text. Use three ordinary hyphens (`---`) and straight quotes (`points="2"`). In TextEdit, check **Edit → Substitutions**. |
 | You see a decoding error or letters such as å, ä and ö look wrong. | Tentadown reads UTF-8 text. Open the original in an editor that shows the letters correctly, then save a copy with **UTF-8** selected as the encoding. |
 
@@ -642,7 +752,7 @@ uv tool install --reinstall --managed-python --python 3.12 .
 tentadown doctor
 ```
 
-To remove the command, run `uv tool uninstall tentadown` from any folder. Your exam files stay where you saved them.
+If you installed an [agent skill](#install-or-update-a-skill), update or remove it separately. To remove the command, run `uv tool uninstall tentadown` from any folder. Your exam files stay where you saved them.
 
 ---
 

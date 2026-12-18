@@ -35,6 +35,7 @@ class ExampleTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("example.md", result.stdout)
         exam = self.folder / "example.md"
+        self.assertIn("format: tentadown", exam.read_text(encoding="utf-8").splitlines())
         report = run_cli("check", exam)
         self.assertEqual(report.returncode, 0, report.stderr)
         self.assertEqual(json.loads(report.stdout)["computed_total"], "3")

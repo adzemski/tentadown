@@ -56,8 +56,8 @@ def header(package, total, assets):
         raise ValueError(f"Expected a single exam language, found {locale!r}")
     language, *region = locale.split("_")
     lang = "-".join([language, *(part.upper() for part in region)])
-    lines = ["---", "title: " + quote(test.attrib["title"]), "lang: " + quote(lang),
-             f"total-points: {total:f}"]
+    lines = ["---", "format: tentadown", "title: " + quote(test.attrib["title"]),
+             "lang: " + quote(lang), f"total-points: {total:f}"]
     resources = test.find(qti("additionalResources"))
     if resources is not None and len(resources):
         lines.append("resources:")

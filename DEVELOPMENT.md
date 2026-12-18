@@ -39,7 +39,9 @@ uv run --locked python -m unittest discover
 uv build
 ```
 
-The [uv build backend](https://docs.astral.sh/uv/concepts/build-backend/) writes a wheel and source archive to `dist/`. The wheel includes all five XML templates. The source archive also includes the version pin, lockfile, development notes, tests and compatibility scripts. Use synthetic inputs for testing and keep course materials outside the package.
+The [uv build backend](https://docs.astral.sh/uv/concepts/build-backend/) writes a wheel and source archive to `dist/`. The wheel includes the XML scoring templates, exam starter templates and authoring skill. The source archive also includes the version pin, lockfile, development notes, tests and compatibility scripts. Use synthetic inputs for testing and keep course materials outside the package.
+
+`tentadown guide` reads the Markdown and validation sections of the README. A checkout uses the local file and an installed wheel uses the copy in the package description. When renaming headings or moving shared grading rules, check the topic selections in `guide.py`. Test the built wheel outside the checkout with `tentadown guide`, `tentadown guide numeric` and both variants of `tentadown init`. For installer tests, use a temporary home directory so the test cannot change your personal skills.
 
 ### Compare with a native export
 

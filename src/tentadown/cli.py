@@ -9,12 +9,16 @@ from zipfile import BadZipFile
 
 from .compare import compare_files
 from .exporter import export_exam
+from .guide import add_guide_command
 from .importer import import_exam
+from .initialize import add_init_command
 from .markdown import read_exam, run_pandoc
 from .points import check_total, question_points
+from .skill import add_skill_command
 
 
 EXAMPLE = """---
+format: tentadown
 title: Practice exam
 total-points: 3
 ---
@@ -120,10 +124,16 @@ def points_main():
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="tentadown", description=__doc__)
+    parser = argparse.ArgumentParser(prog="tentadown", description=__doc__,
+                                     epilog="Run 'tentadown guide' for the Markdown format and examples.")
     commands = parser.add_subparsers(dest="command", required=True)
+    add_init_command(commands)
+    add_guide_command(commands)
+
     doctor = commands.add_parser("doctor", help="Check Python and Pandoc without an exam")
     doctor.set_defaults(handler=check_installation)
+
+    add_skill_command(commands)
 
     example = commands.add_parser("example", help="Create a practice exam with two questions")
     example.add_argument("-o", "--output", type=Path, default=Path("example.md"),
