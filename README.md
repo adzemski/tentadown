@@ -1,8 +1,8 @@
 # Tentadown
 
-Write an exam in a plain text file, check the points and turn it into a ZIP you can import into Inspera (DISA). You can also start with an existing [question set from Inspera](#import-from-qti). Tentadown works locally on your computer.
+Write an exam in a plain text file, check the points and turn it into a ZIP you can import into Inspera (DISA). You can also [start from an existing Inspera question set](#starting-from-an-existing-exam). Tentadown works locally on your computer.
 
-[One-time setup](#one-time-setup) · [Practice exam](#your-first-exam) · [Start a new exam](#starting-a-new-exam) · [Writing with AI](#writing-with-ai) · [Markdown format](#markdown-format) · [Commands](#command-reference) · [Troubleshooting](#troubleshooting)
+[One-time setup](#one-time-setup) · [Practice exam](#your-first-exam) · [Start a new exam](#starting-a-new-exam) · [Start from an existing exam](#starting-from-an-existing-exam) · [Writing with AI](#writing-with-ai) · [Markdown format](#markdown-format) · [Commands](#command-reference) · [Troubleshooting](#troubleshooting)
 
 ## Your first exam
 
@@ -89,7 +89,7 @@ Look for a total of 25 points and a file called **city-tour.qti.zip**. If you co
 
 Save each exam as a **plain text file** with the `.md` extension, for example `exam.md`.
 
-For your own exam, [start a new exam folder](#starting-a-new-exam) and open the `exam.md` file inside it.
+For your own exam, [start a new exam](#starting-a-new-exam) or [import an existing one](#starting-from-an-existing-exam), then open `exam.md`.
 
 - **Windows — Notepad.** Right-click the file and choose **Open with → Notepad**. If the headings appear in large type and you cannot see the `#` marks, switch to [Markdown syntax in the View menu](https://blogs.windows.com/windows-insider/2025/05/30/text-formatting-in-notepad-begin-rolling-out-to-windows-insiders/). Save edits with **Ctrl + S**. For a new file, choose **File → Save As**, set **Save as type** to **All files** and enter `exam.md`.
 - **macOS — TextEdit.** Control-click the file in Finder and choose **Open With → TextEdit**. Save edits with **Command + S**. For a new file, choose **Format → Make Plain Text** if available, then save as `exam.md`. If asked which ending to keep, choose **.md**. If TextEdit changes the straight quotes or the three dashes, turn off **Smart Quotes** and **Smart Dashes** under **Edit → Substitutions**. See [TextEdit settings](https://support.apple.com/guide/textedit/txted1063/mac).
@@ -125,6 +125,35 @@ tentadown export exam.md
 ```
 
 Review the question list and point total. The [export](#export-for-inspera) creates `exam.qti.zip` beside `exam.md` and asks before replacing an earlier ZIP. Keep both files private.
+
+## Starting from an existing exam
+
+If your exam is already in Inspera (DISA), you can turn its question set into editable Markdown. After [installing Tentadown](#one-time-setup), make an empty folder for the exam. Skip `tentadown init` because the import creates `exam.md` for you.
+
+### Export the question set from Inspera
+
+1. In Inspera, go to **Author → Question sets**. Find your exam and choose **More → Export to QTI** on its row.
+2. Select **QTI 2.2**, enable **Include Inspera namespaces and content** and click **Continue**.
+3. Download the ZIP, click **Done** and move the ZIP into the empty exam folder. **Leave it zipped.** Keep it private because it contains the answer key.
+
+If **Export to QTI** is missing, your institution may need to enable it. See [Inspera’s export instructions](https://support.inspera.com/hc/en-us/articles/360034609012-Export-questions-and-question-sets-to-QTI).
+
+### Import the ZIP into Markdown
+
+In a terminal, run [`tentadown cd`](#cd) and select the folder containing the ZIP. Copy the command it prints, paste it into the same terminal and press **Enter**. Then run the following command.
+
+```sh
+tentadown import -o exam.md
+```
+
+Tentadown finds the only QTI question set in the folder. Check the suggested ZIP name, type `y` and press **Enter**. The `-o exam.md` option names the new Markdown file. Tentadown [checks that it can reproduce the question set](#import-from-qti) before saving it.
+
+Open `exam.md` in a [text editor](#create-and-edit-text-files). If Tentadown created an `exam-assets` folder for pictures or attachments, keep it beside `exam.md`. After editing, save the file, check the points and [export a revised copy for Inspera](#export-for-inspera).
+
+```sh
+tentadown check exam.md
+tentadown export exam.md -o revised.qti.zip
+```
 
 ## Writing with AI
 
@@ -524,7 +553,7 @@ pandoc --version
 tentadown doctor
 ```
 
-The message **Tentadown is ready.** means you can skip installation and [start an exam](#starting-a-new-exam). To get a newer version, [follow the update instructions](#update-or-remove-tentadown).
+The message **Tentadown is ready.** means you can skip installation and [start a new exam](#starting-a-new-exam) or [import an existing one](#starting-from-an-existing-exam). To get a newer version, [follow the update instructions](#update-or-remove-tentadown).
 
 - If `uv --version` prints a version number, you already have [uv](https://docs.astral.sh/uv/guides/tools/). It installs Tentadown and manages Python for you. You can leave existing Python or Miniconda installations in place.
 - If the first line of `pandoc --version` starts with `pandoc 3.`, you already have the required version of [Pandoc](https://pandoc.org/installing.html), which reads the Markdown files.
@@ -728,7 +757,7 @@ In Inspera, choose **Import QTI → Create new (Skapa ny)** and select the ZIP. 
 
 ### Import from QTI
 
-In Inspera, export a **question set** as **QTI 2.2** with **Include Inspera namespaces and content** enabled. Save the ZIP intact. If it is the only QTI 2.2 question set ZIP in the current folder, run `tentadown import` and confirm the suggested file. Both `original.zip` and `original.qti.zip` produce `original.md` beside the ZIP.
+[Export the question set from Inspera](#export-the-question-set-from-inspera) as **QTI 2.2** with **Include Inspera namespaces and content** enabled. If it is the only QTI 2.2 question set ZIP in the current folder, run `tentadown import` and confirm the suggested file. Both `original.zip` and `original.qti.zip` produce `original.md` beside the ZIP.
 
 To specify both filenames, use a command like this one.
 
