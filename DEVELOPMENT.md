@@ -2,6 +2,36 @@
 
 See the [README](README.md) for the Markdown format and the commands exam authors use. Follow the [setup instructions](README.md#one-time-setup) and run the checks from the repository root.
 
+## Question type coverage
+
+### Implemented
+
+Tentadown supports these ten Markdown types for QTI 2.2 import and export. The [city tour exam](examples/city-tour.md) uses all ten. See the [Markdown reference](README.md#question-types-at-a-glance) for supported settings and [What has been checked](#what-has-been-checked) for verification in GU DISA.
+
+| Inspera type | Tentadown Markdown | Grading |
+| --- | --- | --- |
+| Numeric Entry | `.numeric` | Automatic |
+| Text Entry | `.text-entry` | Automatic |
+| True/False | `.true-false` | Automatic |
+| Multiple Choice | `.multiple-choice` | Automatic |
+| Multiple Response | `.multiple-response` | Automatic |
+| Text Area | `.short-text` | Manual |
+| Essay | `.essay` | Manual |
+| Programming | `.code` | Manual |
+| Document | `.document` | Ungraded |
+| Form with one Yes/No acknowledgement | `.acknowledgement` | Ungraded |
+
+### Not implemented
+
+These Inspera question types and variants have no Tentadown equivalent. Availability in Inspera varies by institution.
+
+| Grading | Inspera types |
+| --- | --- |
+| [Automatic](https://support.inspera.com/hc/en-us/sections/4564122809245-Automatically-marked-question-types) | Code Compiler, Composite, Drag and Drop, Graphic Gap Match, Graphic Text Entry, Hotspot, Inline Choice, Inline Gap Match, Matching/Pairing, Math Entry, Numerical Simulation, Symbolic Math |
+| [Manual](https://support.inspera.com/hc/en-us/sections/360002638672-Manually-marked-question-types) | Audio Record, Drawing, Math Working, Oral / Sketch, Upload Assignment |
+| [Automatic or manual](https://support.inspera.com/hc/en-us/articles/39549337665053-Microsoft-Excel-Manually-marked) | Microsoft Excel |
+| [Ungraded](https://support.inspera.com/hc/en-us/articles/360024300372-Form) | Forms with multiple fields or response types beyond a single Yes/No acknowledgement |
+
 ## What has been checked
 
 | Feature | Local evidence | Import in GU DISA |
