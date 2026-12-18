@@ -354,13 +354,74 @@ The mean of 2, 4 and 9 is {{answer}}.
 :::
 ```
 
-The [bilingual example](examples/bilingual.md) includes instructions, multiple choice and two accepted text answers. To try it from the `examples` folder, run `tentadown check bilingual.md` and `tentadown export bilingual.md`. In Inspera Preview, switch languages and check the wording, field placement and marks.
-
 - **Languages per question.** By default, every question needs one block for every listed language. For an English-only question, add `lang="en-US"` to its `##` heading and write the text normally without blocks. To change the default or use a subset, put the codes in the heading, for example `lang="en-US,sv-SE"`. Each must appear in the exam header.
 - **Shared settings.** Titles, resources, points and grading settings apply across languages. Use the same main illustration in every version. Inline pictures may differ. Put the answer field in each version where the student should see it.
-- **Text answers.** All languages use the same answer key. To accept either a Swedish or an English word, use a setting such as `answers="variationsbredd|range"` on the question heading.
-- **Choice questions.** Repeat the list with the same alternatives in the same order and the same boxes checked. Use plain text for translated alternatives. Tentadown checks the lengths and checked positions. Review the meanings yourself. To add an instruction above the options, use a block opening such as `::: {lang="sv-SE" instruction="Välj ett alternativ:"}`.
-- **Other controls.** For True/False or an acknowledgement, you can add `true="Sant" false="Falskt"` or `yes="Ja" no="Nej"` to the Swedish block opening. Omitted labels stay in English. Use plain text inside translated `[...]{.confirm}` statements. Essay blocks can include `instruction="Skriv här."` for the editor.
+
+Each example below adds one point. If you append all three to the exam above, change the header to `total-points: 5`.
+
+#### Translate the instruction above the choices
+
+Put `instruction` on each language block to translate the prompt students see above the options. The older spelling `prompt` also works. A block’s instruction overrides any instruction on the question heading.
+
+```markdown
+## Median {#median .multiple-choice points="1"}
+
+::: {lang="sv-SE" instruction="Välj ett alternativ."}
+Vilket av talen 2, 4 och 9 är medianen?
+
+- [ ] Det minsta talet
+- [x] Det mittersta talet
+- [ ] Det största talet
+:::
+
+::: {lang="en-US" instruction="Select one alternative."}
+Which of the numbers 2, 4 and 9 is the median?
+
+- [ ] The smallest number
+- [x] The middle number
+- [ ] The largest number
+:::
+```
+
+For both choice types, use plain text for translated alternatives. Tentadown checks that each list has the same number of options and the same boxes checked. Check that the options mean the same thing in the same order.
+
+#### Override the True/False labels
+
+Set `true` and `false` together to change the labels students see. The English block below uses the default labels. Keep the answer key on the heading as `answer="true"` or `answer="false"` in every language.
+
+```markdown
+## Even numbers {#even .true-false points="1" answer="false"}
+
+::: {lang="sv-SE" instruction="Är påståendet sant eller falskt?" true="Sant" false="Falskt"}
+Alla tre talen 2, 4 och 9 är jämna.
+:::
+
+::: {lang="en-US" instruction="Is the statement true or false?"}
+All three numbers 2, 4 and 9 are even.
+:::
+```
+
+Selecting **Falskt** or **False** earns the same point. For an [acknowledgement](#acknowledgement), use `yes="Ja" no="Nej"` on the Swedish block and plain text inside each `[statement]{.confirm}`.
+
+#### Accept text answers in multiple languages
+
+Put all accepted words or phrases in one `answers` setting, separated by `|`. Put `{{answer}}` once in each translation.
+
+```markdown
+## Range {#range .text-entry points="1" answers="variationsbredd|range"}
+
+::: {lang="sv-SE"}
+Vad kallas skillnaden mellan det största och det minsta värdet? {{answer}}
+:::
+
+::: {lang="en-US"}
+What is the difference between the largest and smallest values called? {{answer}}
+:::
+```
+
+The answer key is shared. A student reading the English question can enter **variationsbredd**, and a student reading the Swedish question can enter **range**. Either answer earns one point. The [text matching settings](#automatically-graded-text-entry) apply to all accepted answers.
+
+To try a ready-made exam, run `tentadown check bilingual.md` and `tentadown export bilingual.md` from the `examples` folder. In Inspera Preview, switch languages in the [bilingual example](examples/bilingual.md) and check the wording, field placement and marks.
 
 ### Formatting questions
 
